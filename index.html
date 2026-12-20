@@ -167,7 +167,7 @@ function genLoad(o){o=o||{};
   do{var cand=ri(0,NC-1);var d=dist(from,cand),pw=1/(1+d/650);if(cand!==from&&Math.random()<pw*1.5){to=cand;break;}}while(++tries<80);if(to===undefined)to=(from+7)%NC;}
  var mi=Math.max(120,dist(from,to)),r2=Math.random(),eq=r2<.62?'van':r2<.85?'reefer':'flat';if(o.eq)eq=o.eq;if(o.amz)eq='van';
  var br=o.amz?{n:'Nozama Relay',cr:'A'}:pick(BROK);if(br.cr==='F'&&Math.random()<.5)br=pick(BROK);var __x=0,rpm=.94*baseRpm(mi)*(.86+.24*CITIES[from].dem)*(CITIES[to].dem<.9?.93:1)*rnd(.9,1.12)+(eq==='reefer'?.35:eq==='flat'?.45:0);
- if(br.cr==='C')rpm*=1.09;if(br.cr==='F')rpm*=1.24;if(!o.amz)rpm*=mktMul(eq,from,to);if(o.amz)rpm=rnd(2.45,2.95);
+ if(br.cr==='C')rpm*=1.09;if(br.cr==='F')rpm*=1.24;if(!o.amz)rpm*=mktMul(eq,from,to)*(1+.012*upLv('sales'));if(o.amz)rpm=rnd(2.45,2.95);
  var rate=Math.max(480,Math.round(rpm*mi/5)*5);
  var pu=G.t+ri(5,40)*60;if(o.amz)pu=G.t+ri(4,22)*60;if(o.pu)pu=o.pu;
  var L={born:G.t,id:G.seq++,from:from,to:to,mi:mi,eq:eq,wt:ri(14,43)*1000,rate:rate,br:br.n,cr:br.cr,pu:pu,exp:pu+ri(0,3)*60,amz:!!o.amz,ctr:o.ctr||0,fee:br.cr==='A'?.025:br.cr==='B'?.03:.04};if(br.cr==='F')L.fake=true;
@@ -270,8 +270,8 @@ function finish(t,j){var L=j.load,dr=dv(j.dr),hEnd=j.ph[j.ph.length-2].e,late=hE
  if(G.stats.del===1)addEv({title:'🎉 Первая доставка',html:'<p>Комиссия попадёт на счёт, когда брокер заплатит. Оплата «quick pay» приходит за 2 дня (дороже на 2.5–4%), обычная — через 30 дней (Net 30).</p><div class="tip">Начинающей компании нужен быстрый cash flow: на старте почти всегда бери Quick pay.</div>'});}
 // ---------- random events ----------
 function hourEvents(){G.trucks.forEach(function(t){var j=t.job;if(!j||t.down)return;var ph=j.ph[j.i];if(!ph||(ph.k!=='haul'&&ph.k!=='dh'))return;var dr=dv(j.dr);
- var pb=(100-t.cond)/100*.011;if(Math.random()<pb){breakdown(t,j);return;}
- var pa=.00022*(6-dr.skill)/2*(1+dr.risk*.7);if(Math.random()<pa)accident(t,j);
+ var pb=(100-t.cond)/100*.011*(1-.07*upLv('shop'));if(Math.random()<pb){breakdown(t,j);return;}
+ var pa=.00022*(6-dr.skill)/2*(1+dr.risk*.7)*(1-.07*upLv('train'));if(Math.random()<pa)accident(t,j);
  if(t.job===j&&ph.k==='haul'&&!t.down&&G.t-(G.lastInsp||0)>72*60&&Math.random()<.0035)inspection(t,j,dr);});}
 function breakdown(t,j){var cl=t.own==='client';
  if(cl){var hh=ri(8,30);mk('bd',0,'');delay(j,hh*60);t.cond=Math.min(100,t.cond+15);log(t.unit+' (клиент): поломка, '+hh+' ч простоя. Клиент недоволен.');t.happy=Math.max(0,t.happy-4);return;}
@@ -285,7 +285,7 @@ function accident(t,j){var cl=t.own==='client',ded=2500,days=ri(5,10);
 // ---------- events queue ----------
 function addEv(e){UI.evq.push(e);}
 // ---------- AI dispatchers ----------
-function aiDispatch(){var staff=G.staff.disp;if(!staff.length)return;var cap=0,q=0;staff.forEach(function(d){cap+=d.cap;q=Math.max(q,d.q);});
+function aiDispatch(){var staff=G.staff.disp;if(!staff.length)return;var cap=0,q=0;staff.forEach(function(d){cap+=d.cap+upLv('hq');q=Math.max(q,d.q);});
  var cands=G.trucks.filter(function(t){if(t.next||!t.dr)return false;if(t.down)return false;var f=free(t);return f.t-G.t<=6*60;});
  cands.sort(function(a,b){return a.id-b.id;});var used=0;
  G.trucks.forEach(function(t){if(t.job||t.next)used++;});
@@ -375,6 +375,7 @@ function weekly(){var w=G.wk,fixed=0,ins=0,lease=0,staff=0;
  // clients churn
  G.trucks.slice().forEach(function(t){if(t.own==='client'&&t.happy<22&&!t.job&&!t.next){G.trucks.splice(G.trucks.indexOf(t),1);G.drivers=G.drivers.filter(function(d){return d.id!==t.dr;});log('Owner-operator '+t.unit+' ушёл к другому диспетчеру (мало зарабатывал).');addEv({title:'👋 Клиент ушёл',html:'<p>Owner-operator <b>'+t.unit+'</b> перешёл к другому диспетчеру: он зарабатывал слишком мало. Диспетчер получает комиссию, только если клиент в плюсе.</p>'});}});
  // drivers quit
+ G.drivers.forEach(function(d){if(!d.oo)d.happy=Math.min(100,d.happy+upLv('train')*.5);});
  G.drivers.forEach(function(d){if(!d.oo){var t=tr(d.truck);if(t&&t.wmi<1300)d.happy-=6;else if(t&&t.wmi>2000)d.happy=Math.min(100,d.happy+4);}});
  G.drivers.slice().forEach(function(d){if(!d.oo&&d.happy<18&&Math.random()<.5){var t=tr(d.truck);if(t&&!t.job&&!t.next){t.dr=null;G.drivers.splice(G.drivers.indexOf(d),1);log('Водитель '+d.name+' уволился');addEv({title:'👋 Водитель уволился',html:'<p><b>'+d.name+'</b> ушёл: мало миль и низкая зарплата. Тягач '+t.unit+' стоит без водителя.</p>'});}}});
  if(safety()<70)G.insMul=Math.min(2,G.insMul+.02);else if(safety()>90)G.insMul=Math.max(.9,G.insMul-.01);
@@ -396,7 +397,7 @@ function reportEv(w){var rows=[['Выручка (комиссия/доход)',w
  return {title:'📊 Итоги недели',html:'<table>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td class="'+(r[1]<0?'rd':'gr')+'">'+money(r[1])+'</td></tr>';}).join('')+'<tr><td><b>Прибыль</b></td><td class="'+(w.profit>=0?'gr':'rd')+'"><b>'+money(w.profit)+'</b></td></tr></table>'+
  '<div class="row sm" style="margin-top:8px"><span>Грузов: <b>'+w.loads+'</b></span><span>Порожний пробег: <b>'+dh+'%</b></span><span>Вовремя: <b>'+ot+'%</b></span></div>'+
  mkBlock(w)+(dh>18?'<div class="warn">Порожний пробег (deadhead) выше 18%. Подбирай грузы так, чтобы следующий груз начинался рядом с точкой выгрузки.</div>':'')+(w.profit<0?'<div class="dang">Неделя в минус. Проверь: ставки за милю, порожний пробег, не берёшь ли ты дешёвые грузы.</div>':'<div class="tip">Откладывай резерв: минимум 2 недели расходов на счёте и 22% прибыли на налоги.</div>')};}
-var GOALS=[['d5','Доставить 5 грузов вовремя',function(){return G.stats.ot>=5;}],['c3','Подпиши 3-го клиента: вкладка «Флот», это бесплатно',function(){return G.trucks.length>=3;}],['c5','Подпиши 5 клиентов: больше тягачей — больше комиссий',function(){return G.trucks.length>=5;}],['wk','Первая прибыльная неделя',function(){return G.weeks.some(function(w){return w.profit>0;});}],['t1','Купить первый свой тягач',function(){return G.trucks.some(function(t){return t.own==='owned';});}],['disp','Нанять диспетчера',function(){return G.staff.disp.length>0;}],['acct','Нанять бухгалтера',function(){return G.staff.acct;}],['t5','Парк из 5 тягачей',function(){return G.trucks.length>=5;}],['ctr','Подписать контракт со складом',function(){return G.contracts.length>0;}],['k50','$50 000 на счёте',function(){return G.cash>=50000;}],['t10','Парк из 10 тягачей',function(){return G.trucks.length>=10;}],['term','Построить терминал',function(){return G.terminal>0;}],['t20','Парк из 20 тягачей и 10 сотрудников',function(){return G.trucks.length>=20&&G.staff.disp.length+(G.staff.acct?1:0)+G.drivers.filter(function(d){return !d.oo;}).length>=10;}],['t50','Огромный парк: 50 тягачей',function(){return G.trucks.length>=50;}]];
+var GOALS=[['d5','Доставить 5 грузов вовремя',function(){return G.stats.ot>=5;}],['c3','Подпиши 3-го клиента: вкладка «Флот», это бесплатно',function(){return G.trucks.length>=3;}],['c5','Подпиши 5 клиентов: больше тягачей — больше комиссий',function(){return G.trucks.length>=5;}],['up1','Закончи первый проект развития: кнопка 🏗 на главной',function(){return G.up&&Object.keys(G.up).length>0;}],['wk','Первая прибыльная неделя',function(){return G.weeks.some(function(w){return w.profit>0;});}],['t1','Купить первый свой тягач',function(){return G.trucks.some(function(t){return t.own==='owned';});}],['disp','Нанять диспетчера',function(){return G.staff.disp.length>0;}],['acct','Нанять бухгалтера',function(){return G.staff.acct;}],['t5','Парк из 5 тягачей',function(){return G.trucks.length>=5;}],['ctr','Подписать контракт со складом',function(){return G.contracts.length>0;}],['k50','$50 000 на счёте',function(){return G.cash>=50000;}],['t10','Парк из 10 тягачей',function(){return G.trucks.length>=10;}],['term','Построить терминал',function(){return G.terminal>0;}],['t20','Парк из 20 тягачей и 10 сотрудников',function(){return G.trucks.length>=20&&G.staff.disp.length+(G.staff.acct?1:0)+G.drivers.filter(function(d){return !d.oo;}).length>=10;}],['t50','Огромный парк: 50 тягачей',function(){return G.trucks.length>=50;}]];
 function checkGoals(){GOALS.forEach(function(g,gi){if(!G.goals[g[0]]&&g[2]()){G.goals[g[0]]=1;var rw=Math.min(2000,150+gi*110);earn(rw,'Бонус инвестора за цель');toast('🎯 Цель выполнена! +'+money(rw));log('🎯 Цель выполнена: '+g[1]+'. Бонус инвестора '+money(rw));}});}
 // ---------- save ----------
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}}
@@ -484,8 +485,8 @@ function scenTick(){var f=scnF();if(!f)return;var hrs=(G.t-G.lastScn)/60;if(hrs<
 function safety(){return G.safety===undefined?85:G.safety;}
 function addSafety(d){G.safety=Math.max(0,Math.min(100,safety()+d));}
 function inspection(t,j,dr){G.lastInsp=G.t;var cl=t.own==='client',hos=cyc(dr,G.t),viol=[],oos=0,fine=0;
- if(Math.random()<(100-t.cond)/100*.85){var bk=t.cond<40;viol.push(bk?'Тормоза вне допуска (out-of-service)':'Износ шин или неисправный свет');fine+=bk?ri(700,1500):ri(250,600);if(bk)oos=1;}
- if(hos>60&&Math.random()<.55){viol.push('Нарушение лимита часов (HOS)');fine+=ri(600,1200);oos=1;}
+ if(Math.random()<(100-t.cond)/100*.85*(1-.08*upLv('safe'))){var bk=t.cond<40;viol.push(bk?'Тормоза вне допуска (out-of-service)':'Износ шин или неисправный свет');fine+=bk?ri(700,1500):ri(250,600);if(bk)oos=1;}
+ if(hos>60&&Math.random()<.55*(1-.08*upLv('safe'))){viol.push('Нарушение лимита часов (HOS)');fine+=ri(600,1200);oos=1;}
  if(dr.risk>0&&Math.random()<.18){viol.push('Проблема с документами водителя (медкарта, логбук)');fine+=ri(300,700);}
  if(!viol.length){addSafety(2);log(t.unit+': дорожная инспекция без нарушений. Безопасность +2.');toast('✅ Инспекция '+t.unit+': без нарушений');return;}
  var pts=viol.length*5+(oos?4:0),fake=Math.random()<.25;if(oos)delay(j,ri(8,14)*60);
@@ -510,6 +511,37 @@ SCN.push({id:'poachDr',idle:1,w:2,ctx:function(){return pickTr(function(t){var d
  {l:'🎁 Бонус $400 за лояльность',good:null,run:function(t){var d=dv(t.dr);pay(400,'Бонус водителю','other');if(d.happy>=70||Math.random()<.65){d.happy=Math.min(100,d.happy+10);return 'Бонус сработал, водитель остался.';}dropDriver(t);log('Водитель ушёл к конкуренту.');return 'Деньги взял, но всё равно ушёл. Тягач '+t.unit+' стоит без водителя.';}},
  {l:'🚪 Отпустить',good:0,run:function(t){var n=dName(t);dropDriver(t);log(n+' ушёл к конкуренту.');return 'Водитель ушёл. Тягач '+t.unit+' стоит без водителя, пока не наймёшь нового во вкладке «Люди».';}}],
  why:'Найм и проверка нового водителя дороже, чем несколько центов к ставке. Но считай прибыль на милю: ставка выше рынка ломает экономику.'});
+
+// ---------- development projects (real-time timers) ----------
+var UPS=[{id:'shop',n:'Мастерская',i:'🔧',c:1500,d:'Меньше поломок: −7% за уровень'},
+{id:'safe',n:'Отдел безопасности',i:'🛡',c:2000,d:'Меньше нарушений на инспекциях: −8% за уровень'},
+{id:'train',n:'Центр обучения',i:'🎓',c:1800,d:'Меньше ДТП на 7% за уровень, водители довольнее'},
+{id:'sales',n:'Отдел продаж',i:'📈',c:2500,d:'Ставки грузов на бирже выше на 1.2% за уровень'},
+{id:'hq',n:'Диспетчерский центр',i:'🖥',c:3000,d:'Каждый нанятый диспетчер ведёт на 1 тягач больше за уровень'}];
+var UT=[60e3,30*60e3,4*3600e3,86400e3,3*86400e3,5*86400e3,7*86400e3],UM=[1,2.5,6,14,32,70,150],UMAX=7,BLD2=12000;
+function upLv(id){return (G&&G.up&&G.up[id])||0;}
+function bq(){G.bq=G.bq||[];return G.bq;}
+function upCost(u){return Math.round(u.c*UM[upLv(u.id)]/50)*50;}
+function upLeft(b){return Math.max(0,b.end-Date.now());}
+function upSpeedCost(b){return Math.max(5,Math.ceil(upLeft(b)/3600e3*45));}
+function fmtLeft(ms){var s=Math.ceil(ms/1000);if(s>=86400)return Math.floor(s/86400)+' дн '+Math.floor(s%86400/3600)+' ч';if(s>=3600)return Math.floor(s/3600)+' ч '+Math.floor(s%3600/60)+' мин';if(s>=60)return Math.floor(s/60)+' мин '+(s%60)+' с';return s+' с';}
+function upStart(id){var u=UPS.filter(function(x){return x.id===id;})[0];if(!u)return;var lv=upLv(id);if(lv>=UMAX)return;
+ if(bq().some(function(b){return b.id===id;})){toast('Этот проект уже строится');return;}
+ if(bq().length>=(G.bld||1)){toast('Все строители заняты. Дождись конца или ускорь проект.');return;}
+ var c=upCost(u);if(G.cash<c){toast('Не хватает денег: нужно '+money(c));return;}
+ pay(c,'Проект развития: '+u.n,'other');var ms=UT[lv];bq().push({id:id,to:lv+1,end:Date.now()+ms,ms:ms});log('🏗 Начат проект «'+u.n+'» до ур. '+(lv+1)+', готов через '+fmtLeft(ms)+'.');save();}
+function upTick(){if(!G||!G.bq||!G.bq.length)return;var now=Date.now(),done=false;
+ for(var i=G.bq.length-1;i>=0;i--){var b=G.bq[i];if(now>=b.end){G.up=G.up||{};G.up[b.id]=b.to;G.bq.splice(i,1);var u=UPS.filter(function(x){return x.id===b.id;})[0];toast('🏗 Готово: '+u.n+', уровень '+b.to);log('🏗 Проект «'+u.n+'» завершён: уровень '+b.to+'.');done=true;}}
+ if(done){checkGoals();save();}}
+function upModal(){var h='<h3>🏗 Развитие компании</h3><div class="sm mu" style="margin:0 2px 8px">Проекты строятся по реальному времени, даже когда игра закрыта. Каждый следующий уровень дороже и дольше. Строителей: <b>'+bq().length+' из '+(G.bld||1)+'</b></div>';
+ UPS.forEach(function(u){var lv=upLv(u.id),b=bq().filter(function(x){return x.id===u.id;})[0],c=upCost(u);
+  h+='<div class="card"><div class="row"><b>'+u.i+' '+u.n+'</b><span class="badge">Ур. '+lv+'/'+UMAX+'</span></div><div class="sm mu" style="margin:3px 0">'+u.d+'</div>';
+  if(b){h+=bar((1-upLeft(b)/b.ms)*100,'')+'<div class="row sm" style="margin-top:4px"><span>Строится до ур. '+b.to+': осталось <b>'+fmtLeft(upLeft(b))+'</b></span></div><div class="btns"><button class="btn sm pri" data-a="upfast" data-id="'+u.id+'">⚡ Ускорить за '+money(upSpeedCost(b))+'</button></div>';}
+  else if(lv>=UMAX)h+='<div class="sm gr">Максимальный уровень</div>';
+  else h+='<div class="btns"><button class="btn sm pri" data-a="upgo" data-id="'+u.id+'">До ур. '+(lv+1)+': '+money(c)+' · '+fmtLeft(UT[lv])+'</button></div>';
+  h+='</div>';});
+ if((G.bld||1)<2)h+='<div class="card"><div class="row"><b>👷 Второй строитель</b><span>'+money(BLD2)+'</span></div><div class="sm mu">Позволяет строить два проекта одновременно.</div><div class="btns"><button class="btn sm" data-a="bld2">Нанять</button></div></div>';
+ h+='<div class="btns"><button class="btn" data-a="close">Закрыть</button></div>';return h;}
 // ---------- UI ----------
 var MS=[0,1700,600,170],timer=null;
 function setSpeed(s){UI.spd=s;if(timer){clearInterval(timer);timer=null;}if(s>0)timer=setInterval(loop,MS[s]);document.querySelectorAll('#spd button').forEach(function(b){b.classList.toggle('on',+b.dataset.s===s);b.classList.toggle('dis',!!(G&&G.real)&&b.dataset.s==='0');});if(typeof tutRender==='function'&&G)tutRender();}
@@ -544,7 +576,7 @@ function render(){
  document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===UI.tab);if(b.dataset.t==='loads'){var ic=G.trucks.filter(function(t){return !t.job&&!t.next&&!t.down&&t.dr;}).length,old=b.querySelector('i');if(ic){if(!old){old=document.createElement('i');b.appendChild(old);}old.textContent=ic;}else if(old)old.remove();}});
  if(UI.mfn&&UI.modalOpen&&!UI.mstatic){var h=UI.mfn(),mb=$('#mb');if(h!==UI.mlast){var s2=mb.scrollTop;mb.innerHTML=h;mb.scrollTop=s2;UI.mlast=h;}}}
 function openModal(fn,stat,lock){UI.lock=!!lock;UI.mfn=fn;UI.mstatic=!!stat;UI.modalOpen=true;UI.mlast=fn();$('#mb').innerHTML=UI.mlast;$('#modal').classList.add('on');$('#mb').scrollTop=0;tutRender();}
-function closeModal(){UI.lm=0;UI.modalOpen=false;UI.mfn=null;$('#modal').classList.remove('on');pumpEv();if(!UI.modalOpen&&UI.resumeSpd){setSpeed(UI.resumeSpd);UI.resumeSpd=0;}render();}
+function closeModal(){UI.lm=0;UI.upm=0;UI.modalOpen=false;UI.mfn=null;$('#modal').classList.remove('on');pumpEv();if(!UI.modalOpen&&UI.resumeSpd){setSpeed(UI.resumeSpd);UI.resumeSpd=0;}render();}
 function pumpEv(){if(UI.modalOpen||!UI.evq.length)return;var e=UI.evq.shift();if(UI.spd>0){UI.resumeSpd=UI.spd;setSpeed(0);}UI.ev=e;
  openModal(function(){return '<h3>'+e.title+'</h3>'+e.html+'<div class="btns">'+(e.btns?e.btns.map(function(b,i){return '<button class="btn pri" data-a="evb" data-i="'+i+'">'+b.l+'</button>';}).join(''):'<button class="btn pri" data-a="close">Продолжить</button>')+'</div>';},true,!!e.btns);}
 function bar(p,cls){return '<div class="bar '+(cls||'')+'"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div>';}
@@ -563,6 +595,7 @@ function rMap(){
  var nxt=null;GOALS.forEach(function(g){if(!G.goals[g[0]]&&!nxt)nxt=g;});
 h+=coachCard();
  if(nxt){var done=Object.keys(G.goals).length;h+='<div class="card"><div class="row sm"><span>🎯 Цель: <b>'+nxt[1]+'</b></span><span class="mu">'+done+'/'+GOALS.length+'</span></div>'+bar(done/GOALS.length*100,'ylb')+'</div>';}
+ h+='<div class="card tap" data-a="up"><div class="row"><b>🏗 Развитие компании</b><span class="mu sm">открыть ›</span></div>'+(bq().length?bq().map(function(b){var u=UPS.filter(function(x){return x.id===b.id;})[0];return '<div class="sm" style="margin-top:4px">'+u.i+' '+u.n+' → ур. '+b.to+' · осталось <b>'+fmtLeft(upLeft(b))+'</b></div>';}).join(''):'<div class="sm mu" style="margin-top:3px">Улучшай мастерскую, отдел продаж и безопасность. Таймеры идут и пока игра закрыта.</div>')+'</div>';
  h+='<div class="h">Журнал</div><div class="card">'+G.log.slice(0,8).map(function(l){return '<div class="logline"><span class="mu">'+fmtT(l.t)+'</span> '+l.s+'</div>';}).join('')+'</div>';
  return h;}
 var TIPS=['RPM — главное число. Считай ставку на ВСЕ мили, включая порожний пробег.','Не бери груз в «мёртвый» город: оттуда трудно найти обратный груз.','Quick pay стоит 2–4%, но спасает cash flow.','Проверяй брокера до погрузки, а не после неоплаты.','Груз с запасом по времени 4+ часа даёт спокойствие и без штрафов.','Бронируй следующий груз заранее, пока тягач ещё в рейсе.','Состояние тягача ниже 35% — риск поломки растёт. Поставь на сервис.','Откладывай 22% прибыли на налоги.'];
@@ -704,6 +737,10 @@ var ACT={
  loan:function(d){if(G.loan+5000>25000){toast('Лимит $25 000');return;}G.loan+=5000;earn(5000,'Кредитная линия');render();},
  repay:function(d){var a=Math.min(5000,G.loan,G.cash);if(a<=0)return;G.loan-=a;pay(a,'Погашение кредита','other');render();},
  help:function(){openModal(helpModal,true);},
+ up:function(){UI.upm=1;openModal(upModal);},
+ upgo:function(d){upStart(d.id);render();},
+ upfast:function(d){var b=bq().filter(function(x){return x.id===d.id;})[0];if(!b)return;var c=upSpeedCost(b);if(G.cash<c){toast('Не хватает денег: '+money(c));return;}pay(c,'Ускорение проекта','other');b.end=Date.now();upTick();render();},
+ bld2:function(){if(G.cash<BLD2){toast('Нужно '+money(BLD2));return;}pay(BLD2,'Второй строитель','other');G.bld=2;save();render();},
  realm:function(){G.real=G.real?0:1;save();if(G.real&&UI.spd===0)setSpeed(1);else setSpeed(UI.spd);toast(G.real?'⏱ Реальный режим: время не останавливается':'🎓 Учебный режим: пауза доступна');openModal(menuModal,true);},
  rating:function(){if(!G.company){askCompany();return;}UI.rt=null;openModal(ratingModal);fetchRating();},
  ratref:function(){fetchRating();},
@@ -730,6 +767,7 @@ function dailyVisit(){var td=today();if(G.lastDay===td)return;var y=new Date(Dat
  save();
  addEv({title:'☀️ С возвращением, босс!',html:'<p>Серия: <b>'+G.streak+' дн.</b> подряд.</p><p>Ежедневный бонус: <b>'+money(bonus)+'</b> (до $700 за 7 дней подряд).</p><p>На бирже появился <b>🔥 горячий груз</b> со ставкой выше рынка на 45%. Его не будет вечно.</p>',btns:[{l:'К делу',f:function(){ACT.tab({t:'loads'});}}]});pumpEv();}
 document.addEventListener('visibilitychange',function(){if(document.hidden){try{save();submitScore();}catch(e){}if(UI.spd>0){UI.hiddenSpd=UI.spd;setSpeed(0);}}else if(UI.hiddenSpd){UI.hiddenSpd=0;toast('⏸ Пауза. Нажми ▶, чтобы продолжить');}});
+setInterval(function(){try{upTick();if(UI.upm&&UI.modalOpen){UI.touch=0;render();}else if(UI.tab==='map'&&bq().length&&!UI.modalOpen){UI.touch=0;render();}}catch(e){}},1000);
 window.addEventListener('pagehide',function(){try{save();}catch(e){}});
 function setCo(){var el=$('#cname');var v=el?cleanName(el.value):'';G.company=v||G.company||'Моя компания';save();render();}
 function askCompany(){addEv({title:'✏️ Название компании',html:'<p>Название и капитал увидят другие игроки в рейтинге. От 2 до 20 символов: буквы, цифры, пробел.</p><input id="cname" class="inp" maxlength="20" autocomplete="off" value="'+esc(G.company||'')+'" placeholder="Название компании">',btns:[{l:'Сохранить',f:function(){setCo();submitScore(1);}}]});pumpEv();}
@@ -755,7 +793,7 @@ function ratingModal(){var R=UI.rt,h='<h3>🏆 Рейтинг компаний</
 var fresh=!loadG();if(fresh||G.over)newGame();
 UI.terms='quick';UI.last='';
 setSpeed(0);render();
-if(fresh)startTutorial();else{if(!G.company)askCompany();dailyVisit();}
+upTick();if(fresh)startTutorial();else{if(!G.company)askCompany();dailyVisit();}
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');}catch(e){}
 window.__dbg={inspection:inspection,pumpEv:pumpEv,SCN:SCN,scenTick:scenTick,get G(){return G;},tick:tick,render:render,ACT:ACT,UI:UI,assign:assign,est:est,aiDispatch:aiDispatch,newGame:newGame,weekly:weekly,save:save,money:money};
 })();
