@@ -462,7 +462,7 @@ function scenTick(){var hrs=(G.t-G.lastScn)/60;if(hrs<14)return;var p=G.staff.di
  var firstHaul=G.stats.del===0&&G.t>20*60&&Math.random()<.2;if(Math.random()>p&&!firstHaul)return;
  var opts=[];SCN.forEach(function(s){var c=s.ctx();if(c){for(var i=0;i<s.w;i++)opts.push({s:s,c:c});}});if(!opts.length)return;
  var o=pick(opts),s=o.s,c=o.c;G.lastScn=G.t;
- addEv({title:s.title,html:'<p>'+s.txt(c)+'</p>',btns:s.ch.map(function(ch){return {l:ch.l,f:function(){var r;try{r=ch.run(c);}catch(e){console.error('scn '+s.id+': '+e.message);r='Событие завершено.';}
+ addEv({title:s.title,html:'<p>'+s.txt(c)+'</p>',btns:s.ch.map(function(ch){return {l:ch.l,f:function(){var r;if(c&&typeof c==='object'&&'job' in c&&'dr' in c&&!c.job){addEv({title:'Итог',html:'<p>Пока ты думал, ситуация уже разрешилась сама. Ничего не потеряно.</p>'});return;}try{r=ch.run(c);}catch(e){console.error('scn '+s.id+': '+e.message);r='Событие завершено.';}
   if(ch.good===1)G.skill.good++;else if(ch.good===0)G.skill.bad++;
   var tag=ch.good===1?'<div class="tip">✅ Верное решение.</div>':ch.good===0?'<div class="dang">❌ Это ошибка.</div>':'<div class="warn">➖ Нейтрально: есть решение лучше.</div>';
   addEv({title:'Итог',html:'<p>'+r+'</p>'+tag+'<div class="tip"><b>Как делают профи:</b> '+s.why+'</div>'});}};})});}
