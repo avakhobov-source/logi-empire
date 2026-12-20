@@ -468,7 +468,7 @@ function scenTick(){var f=scnF();if(!f)return;var hrs=(G.t-G.lastScn)/60;if(hrs<
   var tag=ch.good===1?'<div class="tip">✅ Верное решение.</div>':ch.good===0?'<div class="dang">❌ Это ошибка.</div>':'<div class="warn">➖ Нейтрально: есть решение лучше.</div>';
   addEv({title:'Итог',html:'<p>'+r+'</p>'+tag+'<div class="tip"><b>Как делают профи:</b> '+s.why+'</div>'});}};})});}
 // ---------- UI ----------
-var MS=[0,800,260,70],timer=null;
+var MS=[0,1700,600,170],timer=null;
 function setSpeed(s){UI.spd=s;if(timer){clearInterval(timer);timer=null;}if(s>0)timer=setInterval(loop,MS[s]);document.querySelectorAll('#spd button').forEach(function(b){b.classList.toggle('on',+b.dataset.s===s);});if(typeof tutRender==='function'&&G)tutRender();}
 function loop(){if(UI.modalOpen)return;tick();pumpEv();render();}
 function tpos(t){var j=t.job;if(j&&!t.down){var ph=j.ph[j.i];if(ph&&(ph.k==='dh'||ph.k==='haul')){var f=Math.max(0,Math.min(1,(G.t-ph.s)/Math.max(1,ph.e-ph.s))),a=CITIES[ph.a],b=CITIES[ph.b];
