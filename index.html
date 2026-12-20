@@ -337,7 +337,7 @@ function tick(){
  if(G.staff.disp.length)aiDispatch();
  boardTick();scenTick();
  if(dow===5&&hr===18){if(G.payable>0){var p=G.payable;pay(p,'Зарплата водителям (пятница)','wages');G.payable=0;}}
- if(hr===0){if(dow===1)weekly();daily();}
+ if(hr===0){if(dow===1)weekly();daily();}else if(hr%6===0)save();
  if(d.getUTCDate()===1&&hr===0&&(d.getUTCMonth()%3===0)&&G.t>1000)quarter();
  if(G.tax.due>0&&G.t>=G.tax.dueT)payTaxes(true);
  if(G.cash<-8000&&!G.over){G.over=true;addEv({title:'💀 Банкротство',html:'<p>На счёте '+money(G.cash)+'. Кредиторы забрали компанию.</p><div class="tip">Главная причина — кассовый разрыв: расходы (топливо, зарплата) идут сразу, а брокеры платят через 30 дней. Используй quick pay или factoring, держи резерв на 2–3 недели расходов.</div>',btns:[{l:'🔄 Начать заново',f:function(){newGame();UI.truck=null;save();}}]});}
@@ -703,7 +703,7 @@ var ACT={
  install:function(){openModal(function(){return '<h3>Установка на телефон</h3><div class="tip"><b>iPhone (Safari):</b> кнопка «Поделиться» → «На экран „Домой“».<br><b>Android (Chrome):</b> меню ⋮ → «Установить приложение».</div><p class="sm mu">Игра сохраняется на этом устройстве. Если очистишь данные браузера, сохранение пропадёт. Скачивай копию через меню 💾.</p><div class="btns"><button class="btn pri" data-a="close">Понятно</button></div>';},true);},
  reset:function(){newGame();UI.truck=null;save();closeModal();UI.last='';render();startTutorial();}
 };
-document.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(!el)return;var f=ACT[el.dataset.a];if(f){UI.touch=0;f(el.dataset);}});
+document.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(!el)return;var f=ACT[el.dataset.a];if(f){UI.touch=0;f(el.dataset);try{save();}catch(x){}}});
 document.addEventListener('pointerdown',function(){UI.touch=1;});
 function unt(){setTimeout(function(){UI.touch=0;},350);}document.addEventListener('pointerup',unt);document.addEventListener('pointercancel',unt);
 $('#spd').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setSpeed(+b.dataset.s);});
@@ -711,13 +711,15 @@ $('#nav').addEventListener('click',function(e){var b=e.target.closest('button');
 $('#menu').addEventListener('click',function(){openModal(menuModal,true);});
 $('#modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!UI.lock)closeModal();});
 function beginSeason(days){G.t=days*1440;G.board=[];for(var k=0;k<24;k++)genLoad();G.lastScn=G.t;log('Старт: '+fmtT(G.t)+'. Рынок: '+(days===273?'высокий сезон':days===0?'низкий сезон':'средний'));setSpeed(1);}
-function startTutorial(){addEv({title:'🚚 Добро пожаловать в LogiEmpire',html:'<p>Ты купил маленькую компанию. Денег немного ($3 500), своих тягачей <b>нет</b>.</p><p>Сначала ты <b>диспетчер</b> для двух owner-operators: ищешь им грузы и берёшь комиссию (у каждого свой процент). Накопишь деньги, купишь тягач и станешь <b>владельцем</b>. Наймёшь людей и станешь <b>Operations Manager</b>.</p><div class="tip">Рынок зависит от сезона: зимой ставки слабые, осенью перед праздниками они на пике. С какого момента начать?</div>',btns:[{l:'❄ Январь: низкий сезон (сложно)',f:function(){beginSeason(0);}},{l:'🌱 Апрель: сезон растёт',f:function(){beginSeason(91);}},{l:'☀ Июль: лето, рефрижераторы в цене',f:function(){beginSeason(182);}},{l:'🍂 Октябрь: пик сезона (легко)',f:function(){beginSeason(273);}}]});pumpEv();}
+function startTutorial(){addEv({title:'🚚 Добро пожаловать в LogiEmpire',html:'<p>Ты купил маленькую компанию. Денег немного ($3 500), своих тягачей <b>нет</b>.</p><p>Сначала ты <b>диспетчер</b> для двух owner-operators: ищешь им грузы и берёшь комиссию (у каждого свой процент). Накопишь деньги, купишь тягач и станешь <b>владельцем</b>. Наймёшь людей и станешь <b>Operations Manager</b>.</p><div class="tip">Рынок зависит от сезона: зимой ставки слабые, осенью перед праздниками они на пике. С какого момента начать?</div>',btns:[{l:'🍂 Октябрь: пик сезона (легко, для новичка)',f:function(){beginSeason(273);}},{l:'🌱 Апрель: сезон растёт',f:function(){beginSeason(91);}},{l:'☀ Июль: лето, рефрижераторы в цене',f:function(){beginSeason(182);}},{l:'❄ Январь: низкий сезон (сложно)',f:function(){beginSeason(0);}}]});pumpEv();}
 function today(){try{return new Date().toLocaleDateString('en-CA');}catch(e){return new Date().toISOString().slice(0,10);}}
 function dailyVisit(){var td=today();if(G.lastDay===td)return;var y=new Date(Date.now()-864e5),ys;try{ys=y.toLocaleDateString('en-CA');}catch(e){ys=y.toISOString().slice(0,10);}
  G.streak=(G.lastDay===ys)?(G.streak||0)+1:1;G.lastDay=td;var bonus=Math.min(7,G.streak)*100;earn(bonus,'Ежедневный бонус');
  var L=genLoad({});L.hot=true;L.rate=Math.round(L.rate*1.45/5)*5;L.exp=Math.max(L.exp,G.t+72*60);L.pu=Math.max(L.pu,G.t+12*60);L.dl=L.pu+120+Math.round(dtime(L.mi,{skill:3})*1.2+600);
  save();
  addEv({title:'☀️ С возвращением, босс!',html:'<p>Серия: <b>'+G.streak+' дн.</b> подряд.</p><p>Ежедневный бонус: <b>'+money(bonus)+'</b> (до $700 за 7 дней подряд).</p><p>На бирже появился <b>🔥 горячий груз</b> со ставкой выше рынка на 45%. Его не будет вечно.</p>',btns:[{l:'К делу',f:function(){ACT.tab({t:'loads'});}}]});pumpEv();}
+document.addEventListener('visibilitychange',function(){if(document.hidden){try{save();}catch(e){}if(UI.spd>0){UI.hiddenSpd=UI.spd;setSpeed(0);}}else if(UI.hiddenSpd){UI.hiddenSpd=0;toast('⏸ Пауза. Нажми ▶, чтобы продолжить');}});
+window.addEventListener('pagehide',function(){try{save();}catch(e){}});
 // ---------- boot ----------
 var fresh=!loadG();if(fresh||G.over)newGame();
 UI.terms='quick';UI.last='';
