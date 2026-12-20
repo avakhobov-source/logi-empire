@@ -28,6 +28,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 #nav button{flex:1;background:none;border:0;color:var(--mu);padding:7px 0 6px;font-size:10px}
 #nav button b{display:block;font-size:19px;font-weight:400;margin-bottom:1px}
 #nav button.on{color:var(--ac)}
+#nav button{position:relative}#nav button i{position:absolute;top:2px;left:55%;background:#ff5a5f;color:#fff;font-style:normal;font-size:10px;font-weight:700;border-radius:9px;min-width:16px;padding:0 4px;line-height:16px}
 .card{background:var(--card);border:1px solid #22314a;border-radius:14px;padding:11px;margin-bottom:9px}
 .card.tap{cursor:pointer}
 .h{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin:12px 2px 6px}
@@ -128,7 +129,7 @@ function newGame(){
  mkt:{van:0,reefer:0,flat:0},mev:null,known:{},mk:{},mkW:{},skill:{good:0,bad:0},lastScn:0,noCover:false,terminal:0,fill:0,contracts:[],ctrOffers:[],goals:{},stats:{del:0,ot:0,rev:0},tutorial:true,over:false,speed:0};
  for(var i=0;i<2;i++){var d=mkDriver(true,ri(2,3)),tr=mkTruck('client',i?'reefer':'van',d,i?0:5);tr.fee=askFee(d.skill);d.truck=tr.id;G.drivers.push(d);G.trucks.push(tr);}
  genCands();genMarket();genCtr();for(var k=0;k<14;k++)genLoad();
- log('Ты запустил MC Company. Своих тягачей нет: ты диспетчер для двух owner-operators и берёшь с них комиссию.');
+ log('Ты запустил свою компанию. Своих тягачей нет: ты диспетчер для двух owner-operators и берёшь с них комиссию.');
 }
 function blankWk(){return {rev:0,fees:0,settle:0,wages:0,fuel:0,maint:0,tolls:0,ins:0,fixed:0,staff:0,lease:0,tax:0,other:0,lmi:0,dmi:0,loads:0,late:0,ot:0,start:0,store:0};}
 var CATN={fees:'Комиссии/факторинг',settle:'Выплаты owner-operators',wages:'Зарплата водителей',fuel:'Топливо',maint:'Обслуживание',tolls:'Платные дороги',ins:'Страховка',fixed:'Стоянка, ПО, терминал',staff:'Персонал офиса',lease:'Платежи по тягачам',tax:'Налоги и сборы',other:'Прочее'};
@@ -338,6 +339,7 @@ function tick(){
 function daily(){marketDaily();
  // terminal storage fill
  if(G.terminal){var ontime=G.score.n?G.score.ot/G.score.n:.8;var target=ontime>.85?.85:.5;G.fill+=(target-G.fill)*.06;}
+ G.trucks.forEach(function(t){if(t.own==='client'&&t.cond<30&&!t.job&&!t.next&&!t.down){t.cond=Math.min(100,t.cond+45);t.down={until:G.t+8*60};log(t.unit+' (клиент): плановый сервис за свой счёт, 8 ч.');}});
  G.trucks.forEach(function(t){if(t.own==='client'&&t.idle>=24*4&&Math.random()<.5)t.happy=Math.max(0,t.happy-3);});
  save();}
 function weekly(){var w=G.wk,fixed=0,ins=0,lease=0,staff=0;
@@ -379,8 +381,8 @@ function reportEv(w){var rows=[['Выручка (комиссия/доход)',w
  return {title:'📊 Итоги недели',html:'<table>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td class="'+(r[1]<0?'rd':'gr')+'">'+money(r[1])+'</td></tr>';}).join('')+'<tr><td><b>Прибыль</b></td><td class="'+(w.profit>=0?'gr':'rd')+'"><b>'+money(w.profit)+'</b></td></tr></table>'+
  '<div class="row sm" style="margin-top:8px"><span>Грузов: <b>'+w.loads+'</b></span><span>Порожний пробег: <b>'+dh+'%</b></span><span>Вовремя: <b>'+ot+'%</b></span></div>'+
  mkBlock(w)+(dh>18?'<div class="warn">Порожний пробег (deadhead) выше 18%. Подбирай грузы так, чтобы следующий груз начинался рядом с точкой выгрузки.</div>':'')+(w.profit<0?'<div class="dang">Неделя в минус. Проверь: ставки за милю, порожний пробег, не берёшь ли ты дешёвые грузы.</div>':'<div class="tip">Откладывай резерв: минимум 2 недели расходов на счёте и 22% прибыли на налоги.</div>')};}
-var GOALS=[['d5','Доставить 5 грузов вовремя',function(){return G.stats.ot>=5;}],['wk','Первая прибыльная неделя',function(){return G.weeks.some(function(w){return w.profit>0;});}],['t1','Купить первый свой тягач',function(){return G.trucks.some(function(t){return t.own==='owned';});}],['disp','Нанять диспетчера',function(){return G.staff.disp.length>0;}],['acct','Нанять бухгалтера',function(){return G.staff.acct;}],['t5','Парк из 5 тягачей',function(){return G.trucks.length>=5;}],['ctr','Подписать контракт со складом',function(){return G.contracts.length>0;}],['k50','$50 000 на счёте',function(){return G.cash>=50000;}],['t10','Парк из 10 тягачей',function(){return G.trucks.length>=10;}],['term','Построить терминал',function(){return G.terminal>0;}],['t20','Парк из 20 тягачей и 10 сотрудников',function(){return G.trucks.length>=20&&G.staff.disp.length+(G.staff.acct?1:0)+G.drivers.filter(function(d){return !d.oo;}).length>=10;}],['t50','Огромный парк: 50 тягачей',function(){return G.trucks.length>=50;}]];
-function checkGoals(){GOALS.forEach(function(g){if(!G.goals[g[0]]&&g[2]()){G.goals[g[0]]=1;toast('🎯 Цель: '+g[1]);log('🎯 Цель выполнена: '+g[1]);}});}
+var GOALS=[['d5','Доставить 5 грузов вовремя',function(){return G.stats.ot>=5;}],['c3','Подпиши 3-го клиента: вкладка «Люди», это бесплатно',function(){return G.trucks.length>=3;}],['c5','Подпиши 5 клиентов: больше тягачей — больше комиссий',function(){return G.trucks.length>=5;}],['wk','Первая прибыльная неделя',function(){return G.weeks.some(function(w){return w.profit>0;});}],['t1','Купить первый свой тягач',function(){return G.trucks.some(function(t){return t.own==='owned';});}],['disp','Нанять диспетчера',function(){return G.staff.disp.length>0;}],['acct','Нанять бухгалтера',function(){return G.staff.acct;}],['t5','Парк из 5 тягачей',function(){return G.trucks.length>=5;}],['ctr','Подписать контракт со складом',function(){return G.contracts.length>0;}],['k50','$50 000 на счёте',function(){return G.cash>=50000;}],['t10','Парк из 10 тягачей',function(){return G.trucks.length>=10;}],['term','Построить терминал',function(){return G.terminal>0;}],['t20','Парк из 20 тягачей и 10 сотрудников',function(){return G.trucks.length>=20&&G.staff.disp.length+(G.staff.acct?1:0)+G.drivers.filter(function(d){return !d.oo;}).length>=10;}],['t50','Огромный парк: 50 тягачей',function(){return G.trucks.length>=50;}]];
+function checkGoals(){GOALS.forEach(function(g,gi){if(!G.goals[g[0]]&&g[2]()){G.goals[g[0]]=1;var rw=Math.min(2000,150+gi*110);earn(rw,'Бонус инвестора за цель');toast('🎯 Цель выполнена! +'+money(rw));log('🎯 Цель выполнена: '+g[1]+'. Бонус инвестора '+money(rw));}});}
 // ---------- save ----------
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}}
 function loadG(){try{var s=localStorage.getItem(SAVE);if(s){G=JSON.parse(s);return true;}}catch(e){}return false;}
@@ -477,7 +479,7 @@ function render(){
  $('#co').innerHTML='MC Company <span class="mu sm">· '+roleTitle()+'</span>';$('#cash').innerHTML='<span class="'+(G.cash<0?'rd':'')+'">'+money(G.cash)+'</span>';$('#clock').textContent=fmtT(G.t);
  var v=$('#view'),st=v.scrollTop,html=({map:rMap,loads:rLoads,fleet:rFleet,people:rPeople,ware:rWare,money:rMoney})[UI.tab]();
  if(html!==UI.last){v.innerHTML=html;v.scrollTop=st;UI.last=html;}
- document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===UI.tab);});
+ document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===UI.tab);if(b.dataset.t==='loads'){var ic=G.trucks.filter(function(t){return !t.job&&!t.next&&!t.down&&t.dr;}).length,old=b.querySelector('i');if(ic){if(!old){old=document.createElement('i');b.appendChild(old);}old.textContent=ic;}else if(old)old.remove();}});
  if(UI.mfn&&UI.modalOpen&&!UI.mstatic){var h=UI.mfn(),mb=$('#mb');if(h!==UI.mlast){var s2=mb.scrollTop;mb.innerHTML=h;mb.scrollTop=s2;UI.mlast=h;}}}
 function openModal(fn,stat,lock){UI.lock=!!lock;UI.mfn=fn;UI.mstatic=!!stat;UI.modalOpen=true;UI.mlast=fn();$('#mb').innerHTML=UI.mlast;$('#modal').classList.add('on');$('#mb').scrollTop=0;}
 function closeModal(){UI.modalOpen=false;UI.mfn=null;$('#modal').classList.remove('on');pumpEv();if(!UI.modalOpen&&UI.resumeSpd){setSpeed(UI.resumeSpd);UI.resumeSpd=0;}render();}
@@ -506,9 +508,10 @@ var TIPS=['RPM — главное число. Считай ставку на В�
 function coachCard(){var idle=G.trucks.filter(function(t){return !t.job&&!t.next&&!t.down&&t.dr;}),a;
  if(G.cash<1500)a=['dang','Денег мало ('+money(G.cash)+'). Бери Quick pay и включи факторинг во вкладке «Деньги».'];
  else if(G.tax.due>0)a=['warn','Налоги к оплате: '+money(G.tax.due)+' до '+fmtT(G.tax.dueT)+'. Платить — вкладка «Деньги».'];
+ else if(G.trucks.some(function(t){return !t.dr&&t.own==='owned';}))a=['dang','У твоего тягача нет водителя, он стоит и ты платишь по кредиту! Вкладка «Люди» → найми водителя.'];
  else if(idle.length)a=['warn',idle.length+' тягач(а) простаивают. Каждый час простоя — потерянные деньги. Открой «Грузы».'];
  else if(G.trucks.some(function(t){return t.own==='owned'&&t.cond<35&&!t.job;}))a=['warn','Есть тягач с состоянием ниже 35%. Поставь на сервис.'];
- else if(G.trucks.some(function(t){return t.own==='owned'&&!t.dr;}))a=['warn','У тягача нет водителя. Найми во вкладке «Люди».'];
+ else if(G.trucks.length<5&&G.candOO.length)a=['tip','Совет: подписывай новых клиентов во вкладке «Люди». Это бесплатно, и с каждого тягача идёт комиссия. Главный способ расти в начале.'];
  else a=['tip',TIPS[Math.floor(G.t/1440)%TIPS.length]];
  return '<div class="'+a[0]+'" style="margin:0 0 9px"><b>🎓 Наставник:</b> '+a[1]+'</div>';}
 // LOADS
@@ -522,7 +525,7 @@ function rLoads(){
  if(!arr.length)h+='<div class="card mu">Пока нет подходящих грузов. Новые появляются каждый час.</div>';
  arr.slice(0,40).forEach(function(x){var L=x.L,rpm=L.rate/L.mi,col=rpm>=2.6?'gr':rpm>=2.1?'ac':'rd';
   h+='<div class="card tap" data-a="load" data-id="'+L.id+'"><div class="row"><b>'+CITIES[L.from].a+' → '+CITIES[L.to].a+'</b><span class="big">'+money(L.rate)+'</span></div>'+
-  '<div class="row sm" style="margin-top:3px"><span>'+(L.amz?'<span class="badge amz">'+(L.ctr?'КОНТРАКТ':'AMAZON')+'</span>':'<span class="badge '+(G.known[L.br]?L.cr:'')+'">'+(G.known[L.br]?L.cr:'?')+'</span>')+'<span class="badge">'+EQN[L.eq]+'</span>'+L.mi+' ми · '+Math.round(L.wt/1000)+'k lb</span><span class="'+col+'">$'+rpm.toFixed(2)+'/ми</span></div>'+
+  '<div class="row sm" style="margin-top:3px"><span>'+(L.hot?'<span class="badge" style="background:#ff6a00;color:#fff">🔥 ГОРЯЧИЙ</span>':'')+(L.amz?'<span class="badge amz">'+(L.ctr?'КОНТРАКТ':'AMAZON')+'</span>':'<span class="badge '+(G.known[L.br]?L.cr:'')+'">'+(G.known[L.br]?L.cr:'?')+'</span>')+'<span class="badge">'+EQN[L.eq]+'</span>'+L.mi+' ми · '+Math.round(L.wt/1000)+'k lb</span><span class="'+col+'">$'+rpm.toFixed(2)+'/ми</span></div>'+
   '<div class="row sm mu" style="margin-top:3px"><span>'+CITIES[L.from].n+' → '+CITIES[L.to].n+'</span></div><div class="row sm mu"><span>Погрузка: '+fmtT(L.pu)+'</span><span>'+(L.amz?'Amazon':L.br)+'</span></div>'+
   (x.b?'<div class="sm" style="margin-top:4px">Лучший: <b>'+x.b.t.unit+'</b> · '+(x.b.t.own==='client'?'комиссия ':'прибыль ')+'<b class="'+(x.b.e.profit>=0?'gr':'rd')+'">'+money(x.b.e.profit)+'</b> · пустой '+x.b.e.dh+' ми</div>':'<div class="sm mu" style="margin-top:4px">Нет свободного подходящего тягача</div>')+'</div>';});
  return h;}
@@ -652,11 +655,17 @@ $('#menu').addEventListener('click',function(){openModal(menuModal,true);});
 $('#modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!UI.lock)closeModal();});
 function beginSeason(days){G.t=days*1440;G.board=[];for(var k=0;k<24;k++)genLoad();G.lastScn=G.t;log('Старт: '+fmtT(G.t)+'. Рынок: '+(days===273?'высокий сезон':days===0?'низкий сезон':'средний'));setSpeed(1);}
 function startTutorial(){addEv({title:'🚚 Добро пожаловать в LogiEmpire',html:'<p>Ты купил маленькую компанию. Денег немного ($3 500), своих тягачей <b>нет</b>.</p><p>Сначала ты <b>диспетчер</b> для двух owner-operators: ищешь им грузы и берёшь комиссию (у каждого свой процент). Накопишь деньги, купишь тягач и станешь <b>владельцем</b>. Наймёшь людей и станешь <b>Operations Manager</b>.</p><div class="tip">Рынок зависит от сезона: зимой ставки слабые, осенью перед праздниками они на пике. С какого момента начать?</div>',btns:[{l:'❄ Январь: низкий сезон (сложно)',f:function(){beginSeason(0);}},{l:'🌱 Апрель: сезон растёт',f:function(){beginSeason(91);}},{l:'☀ Июль: лето, рефрижераторы в цене',f:function(){beginSeason(182);}},{l:'🍂 Октябрь: пик сезона (легко)',f:function(){beginSeason(273);}}]});pumpEv();}
+function today(){try{return new Date().toLocaleDateString('en-CA');}catch(e){return new Date().toISOString().slice(0,10);}}
+function dailyVisit(){var td=today();if(G.lastDay===td)return;var y=new Date(Date.now()-864e5),ys;try{ys=y.toLocaleDateString('en-CA');}catch(e){ys=y.toISOString().slice(0,10);}
+ G.streak=(G.lastDay===ys)?(G.streak||0)+1:1;G.lastDay=td;var bonus=Math.min(7,G.streak)*100;earn(bonus,'Ежедневный бонус');
+ var L=genLoad({});L.hot=true;L.rate=Math.round(L.rate*1.45/5)*5;L.exp=Math.max(L.exp,G.t+72*60);L.pu=Math.max(L.pu,G.t+12*60);L.dl=L.pu+120+Math.round(dtime(L.mi,{skill:3})*1.2+600);
+ save();
+ addEv({title:'☀️ С возвращением, босс!',html:'<p>Серия: <b>'+G.streak+' дн.</b> подряд.</p><p>Ежедневный бонус: <b>'+money(bonus)+'</b> (до $700 за 7 дней подряд).</p><p>На бирже появился <b>🔥 горячий груз</b> со ставкой выше рынка на 45%. Его не будет вечно.</p>',btns:[{l:'К делу',f:function(){ACT.tab({t:'loads'});}}]});pumpEv();}
 // ---------- boot ----------
 var fresh=!loadG();if(fresh||G.over)newGame();
 UI.terms='quick';UI.last='';
 setSpeed(0);render();
-if(fresh)startTutorial();
+if(fresh)startTutorial();else dailyVisit();
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');}catch(e){}
 window.__dbg={pumpEv:pumpEv,SCN:SCN,scenTick:scenTick,get G(){return G;},tick:tick,render:render,ACT:ACT,UI:UI,assign:assign,est:est,aiDispatch:aiDispatch,newGame:newGame,weekly:weekly,save:save,money:money};
 })();
