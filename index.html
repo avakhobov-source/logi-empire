@@ -190,12 +190,12 @@ function plan(L,dr,t0,c0){var ph=[],t=t0,dh=c0!==L.from?dist(c0,L.from):0,rs=fal
  return {ph:ph,arr:arr,end:t,dh:dh,rs:rs,okPU:arr<=L.pu+120,onTime:hEnd<=L.dl,hEnd:hEnd};}
 function est(L,t){
  var dr=dv(t.dr);if(!dr)return {ok:false,why:'Нет водителя'};
- if(t.eq!==L.eq)return {ok:false,why:'Нужен '+EQN[L.eq]};
+ if(t.eq!==L.eq)return {ok:false,why:'Нужен '+EQN[L.eq]+', а этот тягач — '+EQN[t.eq]};
  if(t.next)return {ok:false,why:'Уже есть следующий груз'};
  if(L.amz&&G.score.amz<75)return {ok:false,why:'Рейтинг Nozama ниже 75'};
  if(t.job&&t.job.load.id===L.id)return {ok:false,why:'—'};
  var f=free(t),P=plan(L,dr,f.t,f.c);
- if(!P.okPU)return {ok:false,why:'Не успеть на погрузку',P:P};
+ if(!P.okPU)return {ok:false,why:'Не успеть к погрузке: тягач будет на месте '+fmtT(P.arr)+' (пустой пробег '+P.dh+' ми'+(P.rs?', нужен отдых 34 ч':'')+'), а погрузка '+fmtT(L.pu),P:P};
  var tot=P.dh+L.mi,g=mpg(t,dr),fp=(fuelAt(f.c)+fuelAt(L.from)+fuelAt(L.to))/3,
  fuel=tot/g*fp,tolls=tollFor(L),gross=L.rate,fee=gross*(UI.terms==='quick'&&!L.amz?L.fee:0),net=gross-fee,E={ok:true,P:P,tot:tot,dh:P.dh,fee:fee,gross:gross,tolls:tolls};
  if(t.own==='client'){E.profit=net*t.fee;E.cost=0;E.fuel=0;E.clientNet=net*(1-t.fee)-fuel-tot*.57-tolls;}
