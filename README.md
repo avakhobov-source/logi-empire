@@ -1,5 +1,5 @@
-# MC Dispatch
+# LogiEmpire
 
-Игра-тренажёр диспетчера и владельца траковой компании в США. Один HTML-файл, работает офлайн (PWA).
+Бизнес-симулятор логистики: от диспетчера до владельца огромного парка. Один HTML-файл, работает офлайн (PWA).
 
-Открыть: https://avakhobov-source.github.io/mc-dispatch/
+Открыть: https://avakhobov-source.github.io/logi-empire/

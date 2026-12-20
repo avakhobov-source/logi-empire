@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MC Dispatch</title>
+<title>LogiEmpire</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#101b2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MC Dispatch">
+<meta name="apple-mobile-web-app-title" content="LogiEmpire">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -638,7 +638,7 @@ var ACT={
  loan:function(d){if(G.loan+5000>25000){toast('Лимит $25 000');return;}G.loan+=5000;earn(5000,'Кредитная линия');render();},
  repay:function(d){var a=Math.min(5000,G.loan,G.cash);if(a<=0)return;G.loan-=a;pay(a,'Погашение кредита','other');render();},
  help:function(){openModal(helpModal,true);},
- expsave:function(){try{var b=new Blob([JSON.stringify(G)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mc-dispatch-save.json';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);toast('Сохранение скачано');}catch(e){toast('Не удалось скачать');}},
+ expsave:function(){try{var b=new Blob([JSON.stringify(G)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='logiempire-save.json';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);toast('Сохранение скачано');}catch(e){toast('Не удалось скачать');}},
  impsave:function(){var i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=function(){var f=i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var g=JSON.parse(r.result);if(!g||!g.trucks||!g.board)throw 0;G=g;save();UI.last='';closeModal();render();toast('Сохранение загружено');}catch(e){toast('Неверный файл');}};r.readAsText(f);};i.click();},
  install:function(){openModal(function(){return '<h3>Установка на телефон</h3><div class="tip"><b>iPhone (Safari):</b> кнопка «Поделиться» → «На экран „Домой“».<br><b>Android (Chrome):</b> меню ⋮ → «Установить приложение».</div><p class="sm mu">Игра сохраняется на этом устройстве. Если очистишь данные браузера, сохранение пропадёт. Скачивай копию через меню 💾.</p><div class="btns"><button class="btn pri" data-a="close">Понятно</button></div>';},true);},
  reset:function(){newGame();UI.truck=null;save();closeModal();UI.last='';render();startTutorial();}
@@ -651,7 +651,7 @@ $('#nav').addEventListener('click',function(e){var b=e.target.closest('button');
 $('#menu').addEventListener('click',function(){openModal(menuModal,true);});
 $('#modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!UI.lock)closeModal();});
 function beginSeason(days){G.t=days*1440;G.board=[];for(var k=0;k<24;k++)genLoad();G.lastScn=G.t;log('Старт: '+fmtT(G.t)+'. Рынок: '+(days===273?'высокий сезон':days===0?'низкий сезон':'средний'));setSpeed(1);}
-function startTutorial(){addEv({title:'🚚 Добро пожаловать в MC Company',html:'<p>Ты купил маленькую компанию. Денег немного ($3 500), своих тягачей <b>нет</b>.</p><p>Сначала ты <b>диспетчер</b> для двух owner-operators: ищешь им грузы и берёшь комиссию (у каждого свой процент). Накопишь деньги, купишь тягач и станешь <b>владельцем</b>. Наймёшь людей и станешь <b>Operations Manager</b>.</p><div class="tip">Рынок зависит от сезона: зимой ставки слабые, осенью перед праздниками они на пике. С какого момента начать?</div>',btns:[{l:'❄ Январь: низкий сезон (сложно)',f:function(){beginSeason(0);}},{l:'🌱 Апрель: сезон растёт',f:function(){beginSeason(91);}},{l:'☀ Июль: лето, рефрижераторы в цене',f:function(){beginSeason(182);}},{l:'🍂 Октябрь: пик сезона (легко)',f:function(){beginSeason(273);}}]});pumpEv();}
+function startTutorial(){addEv({title:'🚚 Добро пожаловать в LogiEmpire',html:'<p>Ты купил маленькую компанию. Денег немного ($3 500), своих тягачей <b>нет</b>.</p><p>Сначала ты <b>диспетчер</b> для двух owner-operators: ищешь им грузы и берёшь комиссию (у каждого свой процент). Накопишь деньги, купишь тягач и станешь <b>владельцем</b>. Наймёшь людей и станешь <b>Operations Manager</b>.</p><div class="tip">Рынок зависит от сезона: зимой ставки слабые, осенью перед праздниками они на пике. С какого момента начать?</div>',btns:[{l:'❄ Январь: низкий сезон (сложно)',f:function(){beginSeason(0);}},{l:'🌱 Апрель: сезон растёт',f:function(){beginSeason(91);}},{l:'☀ Июль: лето, рефрижераторы в цене',f:function(){beginSeason(182);}},{l:'🍂 Октябрь: пик сезона (легко)',f:function(){beginSeason(273);}}]});pumpEv();}
 // ---------- boot ----------
 var fresh=!loadG();if(fresh||G.over)newGame();
 UI.terms='quick';UI.last='';
