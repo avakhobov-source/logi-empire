@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>MC Dispatch</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#101b2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MC Dispatch">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0e1621;--card:#172233;--card2:#1e2c42;--ac:#ffb21f;--gr:#3ddc84;--rd:#ff5a5f;--tx:#e8eef7;--mu:#8fa1b8;--bl:#4aa3ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto}
+#hd{padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#101b2b;border-bottom:1px solid #22314a}
+.r1,.r2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.r1{margin-bottom:6px}
+#co{font-size:15px}#cash{font-size:19px;font-weight:800}
+#clock{color:var(--mu);font-size:13px}
+#spd{display:flex;gap:4px}
+#spd button,#menu{background:var(--card2);color:var(--tx);border:1px solid #2b3d5b;border-radius:9px;min-width:38px;height:32px;font-size:14px}
+#spd button.on{background:var(--ac);color:#1b1300;border-color:var(--ac)}
+#view{flex:1;overflow-y:auto;padding:10px 10px 14px;-webkit-overflow-scrolling:touch}
+#nav{display:flex;background:#101b2b;border-top:1px solid #22314a;padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;background:none;border:0;color:var(--mu);padding:7px 0 6px;font-size:10px}
+#nav button b{display:block;font-size:19px;font-weight:400;margin-bottom:1px}
+#nav button.on{color:var(--ac)}
+.card{background:var(--card);border:1px solid #22314a;border-radius:14px;padding:11px;margin-bottom:9px}
+.card.tap{cursor:pointer}
+.h{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin:12px 2px 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.col{display:flex;flex-direction:column;gap:3px}
+.mu{color:var(--mu)}.gr{color:var(--gr)}.rd{color:var(--rd)}.ac{color:var(--ac)}.bl{color:var(--bl)}
+.big{font-size:17px;font-weight:700}.sm{font-size:12px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:7px;background:#26364f;color:#cfe0f7;margin-right:4px}
+.badge.amz{background:#ff9900;color:#111}.badge.ctr{background:#7a5cff}.badge.A{background:#1f7a4a}.badge.B{background:#8a6a12}.badge.C{background:#8a2b2b}
+.btn{background:var(--card2);color:var(--tx);border:1px solid #31456a;border-radius:11px;padding:9px 12px;font-size:14px;font-weight:600}
+.btn.pri{background:var(--ac);color:#1b1300;border-color:var(--ac)}.btn.red{background:#4a1d22;border-color:#7a2b33;color:#ffb3b6}
+.btn.sm{padding:6px 9px;font-size:12px}.btn[disabled]{opacity:.4}
+.btns{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.chip{flex:none;background:var(--card);border:1px solid #2b3d5b;color:var(--mu);border-radius:20px;padding:6px 12px;font-size:13px}
+.chip.on{background:var(--ac);color:#1b1300;border-color:var(--ac)}
+.bar{height:7px;border-radius:5px;background:#26364f;overflow:hidden}.bar i{display:block;height:100%;background:var(--gr)}
+.bar.rdb i{background:var(--rd)}.bar.ylb i{background:var(--ac)}
+#modal{position:fixed;inset:0;background:rgba(5,10,18,.72);display:none;align-items:flex-end;justify-content:center;z-index:50}
+#modal.on{display:flex}
+#mb{background:#131e2f;border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:88%;overflow-y:auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);border:1px solid #2b3d5b}
+#mb h3{margin:0 0 8px;font-size:18px}
+table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px solid #1f2d44;font-size:13px}td:last-child{text-align:right}
+.logline{font-size:12.5px;padding:4px 0;border-bottom:1px solid #1b293e}
+svg text{font-family:system-ui;pointer-events:none}
+.tip{background:#1b2a45;border-left:3px solid var(--bl);padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
+.warn{background:#3a2a10;border-left:3px solid var(--ac);padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
+.dang{background:#3a1519;border-left:3px solid var(--rd);padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
+#toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#0b121c;border:1px solid #31456a;color:#fff;padding:8px 14px;border-radius:12px;z-index:60;display:none;max-width:90%;text-align:center;font-size:13px}
+</style></head><body>
+<div id="app">
+<header id="hd"><div class="r1"><b id="co">MC Company</b><span id="cash"></span></div>
+<div class="r2"><span id="clock"></span><div id="spd"><button data-s="0">⏸</button><button data-s="1">▶</button><button data-s="2">⏩</button><button data-s="3">⏭</button></div><button id="menu">☰</button></div></header>
+<main id="view"></main>
+<nav id="nav"><button data-t="map"><b>🗺</b>Карта</button><button data-t="loads"><b>📦</b>Грузы</button><button data-t="fleet"><b>🚛</b>Флот</button><button data-t="people"><b>👥</b>Люди</button><button data-t="ware"><b>🏭</b>Склады</button><button data-t="money"><b>💵</b>Деньги</button></nav>
+</div>
+<div id="modal"><div id="mb"></div></div><div id="toast"></div>
+<script>
+(function(){'use strict';
+var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes&&tg.disableVerticalSwipes();}catch(e){}}}catch(e){}
+function $(s){return document.querySelector(s);}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function ri(a,b){return Math.floor(rnd(a,b+1));}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function money(n){var s=Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (n<0?'−':'')+'$'+s;}
+function h1(n){return (Math.round(n*10)/10).toString().replace('.',',');}
+var START=Date.UTC(2027,0,4,6,0);
+var DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],MN=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+function D(t){return new Date(START+t*60000);}
+function p2(n){return ('0'+n).slice(-2);}
+function fmtT(t){var d=D(t);return DN[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()]+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes());}
+function fmtD(m){m=Math.max(0,Math.round(m/60));if(m<48)return m+' ч';return Math.floor(m/24)+' д '+(m%24)+' ч';}
+// ---------- data ----------
+var CITIES=[
+{n:'Лас-Вегас',s:'NV',a:'LAS',lon:-115.14,lat:36.17,dem:.95,fuel:4.45,fc:'LAS1',snow:0},
+{n:'Лос-Анджелес',s:'CA',a:'LAX',lon:-118.24,lat:34.05,dem:1.1,fuel:5.2,fc:'ONT8',snow:0},
+{n:'Окленд',s:'CA',a:'OAK',lon:-122.27,lat:37.8,dem:1,fuel:5.25,fc:'OAK4',snow:0},
+{n:'Сиэтл',s:'WA',a:'SEA',lon:-122.33,lat:47.61,dem:1,fuel:4.6,fc:'SEA8',snow:.3},
+{n:'Солт-Лейк-Сити',s:'UT',a:'SLC',lon:-111.89,lat:40.76,dem:.95,fuel:3.95,fc:'SLC1',snow:.5},
+{n:'Финикс',s:'AZ',a:'PHX',lon:-112.07,lat:33.45,dem:1,fuel:4,fc:'PHX7',snow:0},
+{n:'Денвер',s:'CO',a:'DEN',lon:-104.99,lat:39.74,dem:1,fuel:3.75,fc:'DEN8',snow:.6},
+{n:'Альбукерке',s:'NM',a:'ABQ',lon:-106.65,lat:35.08,dem:.8,fuel:3.7,snow:.3},
+{n:'Даллас',s:'TX',a:'DAL',lon:-96.8,lat:32.78,dem:1.15,fuel:3.45,fc:'DFW7',snow:.1},
+{n:'Хьюстон',s:'TX',a:'HOU',lon:-95.37,lat:29.76,dem:1.1,fuel:3.4,snow:0},
+{n:'Канзас-Сити',s:'MO',a:'KC',lon:-94.58,lat:39.1,dem:.9,fuel:3.5,fc:'MCI5',snow:.4},
+{n:'Миннеаполис',s:'MN',a:'MSP',lon:-93.27,lat:44.98,dem:.85,fuel:3.7,snow:.7},
+{n:'Чикаго',s:'IL',a:'CHI',lon:-87.63,lat:41.88,dem:1.2,fuel:3.95,fc:'MDW2',snow:.6},
+{n:'Мемфис',s:'TN',a:'MEM',lon:-90.05,lat:35.15,dem:1,fuel:3.5,fc:'MEM1',snow:.1},
+{n:'Индианаполис',s:'IN',a:'IND',lon:-86.16,lat:39.77,dem:1,fuel:3.7,fc:'IND9',snow:.4},
+{n:'Колумбус',s:'OH',a:'CMH',lon:-82.99,lat:39.96,dem:1,fuel:3.7,fc:'CMH1',snow:.4},
+{n:'Атланта',s:'GA',a:'ATL',lon:-84.39,lat:33.75,dem:1.1,fuel:3.55,fc:'ATL6',snow:0},
+{n:'Майами',s:'FL',a:'MIA',lon:-80.19,lat:25.76,dem:.8,fuel:3.75,snow:0},
+{n:'Шарлотт',s:'NC',a:'CLT',lon:-80.84,lat:35.23,dem:.95,fuel:3.6,snow:.1},
+{n:'Нью-Йорк (NJ)',s:'NJ',a:'NYC',lon:-74.17,lat:40.73,dem:1.15,fuel:4,fc:'EWR4',snow:.4},
+{n:'Бойсе',s:'ID',a:'BOI',lon:-116.2,lat:43.62,dem:.8,fuel:4,snow:.5}];
+var NC=CITIES.length,DM=[];
+function hav(a,b){var R=3959,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x));}
+for(var i=0;i<NC;i++){DM[i]=[];for(var j=0;j<NC;j++)DM[i][j]=i===j?0:Math.round(hav(CITIES[i],CITIES[j])*1.18);}
+function dist(a,b){return a===b?0:DM[a][b];}
+var US=[[-124.7,48.4],[-122.8,49],[-95.2,49],[-89.6,48],[-84.8,46.5],[-82.5,45.3],[-82.4,43],[-83.1,42],[-79,42.8],[-76.5,43.6],[-75,45],[-71.5,45],[-70,46.7],[-67.8,47.1],[-67,45],[-70.2,43.6],[-70.8,42.5],[-70,41.7],[-71.9,41.3],[-73.9,40.6],[-74,39.5],[-75.5,38.4],[-75.9,37],[-76,36.6],[-75.5,35.3],[-77,34.6],[-78.9,33.8],[-80.9,32],[-81.4,30.3],[-80,26.9],[-80.2,25.3],[-81.1,25.2],[-82,26.6],[-82.8,28],[-83.5,29.7],[-85.3,29.7],[-86.5,30.4],[-88.4,30.3],[-89.6,30.1],[-89.2,29.1],[-90.5,29.1],[-92,29.6],[-93.8,29.7],[-94.8,29.3],[-97.2,27.7],[-97.4,25.9],[-99.1,26.4],[-99.5,27.5],[-100.9,29.3],[-102.4,29.8],[-103.1,29],[-104.5,29.6],[-106.5,31.8],[-108.2,31.8],[-108.2,31.3],[-111.1,31.3],[-114.8,32.5],[-117.1,32.5],[-117.3,33.3],[-118.5,34],[-120.6,34.5],[-121.9,36.6],[-122.5,37.5],[-123.8,39.5],[-124.4,40.4],[-124.2,42],[-124.5,43],[-124.1,46.2]];
+function mx(lon){return (lon+125)/58.5*1000;}function my(lat){return (49.5-lat)/25*540;}
+var EQN={van:'Dry Van',reefer:'Reefer',flat:'Flatbed'};
+var BROK=[{n:'BlueLine Brokers',cr:'A'},{n:'Prime Cargo Co',cr:'A'},{n:'Midway Transport Group',cr:'A'},{n:'Sunbelt Logistics',cr:'B'},{n:'Rapid Haul LLC',cr:'B'},{n:'Eagle Freight Solutions',cr:'B'},{n:'Iron Road Brokerage',cr:'B'},{n:'QuickMove Logistics',cr:'C'},{n:'NextLoad Express',cr:'C'},{n:'ExpressLoad Global LLC',cr:'F'},{n:'Fast Lane Cargo Inc',cr:'F'}];
+var VET={A:'Работает 10+ лет, платит за 25–30 дней, жалоб нет. Надёжный.',B:'Платит за 35–45 дней, мелкие жалобы на задержки. Нормальный, но не расслабляйся.',C:'Много жалоб на просрочки оплаты, кредитный рейтинг C. Высокий риск неоплаты.',F:'⚠ Компания зарегистрирована 3 недели назад, нет отзывов, телефон — виртуальный номер. Признаки мошенничества.',AMZ:'Amazon Relay: платит стабильно раз в неделю, но строго оценивает вовремя.'};
+var FN=['Майк','Джон','Дэвид','Крис','Тони','Рэй','Сэм','Карлос','Андрей','Влад','Брайан','Деррик','Лоренцо','Эрик','Стив','Рамиль','Олег','Нурлан'],LN=['Джонсон','Миллер','Смит','Браун','Гарсия','Дэвис','Уилсон','Мур','Тейлор','Мартинес','Ковальски','Петров','Иванов','Хьюз','Андерсон'];
+var SKIN=[['Новичок','Опыт < 1 года'],['Средний','1–3 года'],['Опытный','3–7 лет'],['Профи','7+ лет']];
+var G=null,UI={tab:'map',spd:0,filt:'fit',sort:'profit',terms:'quick',truck:null,touch:0,evq:[],resume:1};
+var SAVE='dsp_v2';
+// ---------- state ----------
+function mkDriver(oo,skill){skill=skill||ri(1,4);return {id:G.seq++,name:pick(FN)+' '+pick(LN),skill:skill,oo:!!oo,wage:Math.round((.5+skill*.045+rnd(0,.05))*100)/100,happy:70,log:[],risk:ri(0,2)<1?0:ri(1,2),checked:false,truck:null,miles:0};}
+function mkTruck(own,eq,drv,city){var yr=ri(2016,2022);return {id:G.seq++,unit:100+G.truckN++,yr:yr,eq:eq||'van',own:own,cond:ri(55,90),city:city||0,job:null,next:null,down:null,dr:drv?drv.id:null,price:Math.round((34000+(yr-2016)*6500+rnd(-3000,5000))/100)*100,note:0,bal:0,fee:.08,happy:70,mi:ri(180,520)*1000,wmi:0,wrev:0,idle:0};}
+function newGame(){
+ G={v:1,seq:1,truckN:1,t:0,cash:3500,trucks:[],drivers:[],board:[],ar:[],ledger:[],log:[],msgs:[],
+ staff:{disp:[],acct:false},candDrv:[],candOO:[],market:[],
+ score:{amz:92,br:70,ot:0,n:0,late:0},fuelMul:1,insMul:1,
+ wk:blankWk(),q:{rev:0,exp:0,gal:0},weeks:[],payable:0,loan:0,factor:false,
+ tax:{due:0,ifta:0,dueT:0,paid:true},hvut:{due:0,dueT:0},
+ mkt:{van:0,reefer:0,flat:0},mev:null,known:{},mk:{},mkW:{},skill:{good:0,bad:0},lastScn:0,noCover:false,terminal:0,fill:0,contracts:[],ctrOffers:[],goals:{},stats:{del:0,ot:0,rev:0},tutorial:true,over:false,speed:0};
+ for(var i=0;i<2;i++){var d=mkDriver(true,ri(2,3)),tr=mkTruck('client',i?'reefer':'van',d,i?0:5);tr.fee=askFee(d.skill);d.truck=tr.id;G.drivers.push(d);G.trucks.push(tr);}
+ genCands();genMarket();genCtr();for(var k=0;k<14;k++)genLoad();
+ log('Ты запустил MC Company. Своих тягачей нет: ты диспетчер для двух owner-operators и берёшь с них комиссию.');
+}
+function blankWk(){return {rev:0,fees:0,settle:0,wages:0,fuel:0,maint:0,tolls:0,ins:0,fixed:0,staff:0,lease:0,tax:0,other:0,lmi:0,dmi:0,loads:0,late:0,ot:0,start:0,store:0};}
+var CATN={fees:'Комиссии/факторинг',settle:'Выплаты owner-operators',wages:'Зарплата водителей',fuel:'Топливо',maint:'Обслуживание',tolls:'Платные дороги',ins:'Страховка',fixed:'Стоянка, ПО, терминал',staff:'Персонал офиса',lease:'Платежи по тягачам',tax:'Налоги и сборы',other:'Прочее'};
+function log(s){G.log.unshift({t:G.t,s:s});if(G.log.length>60)G.log.pop();}
+function toast(s){var e=$('#toast');e.textContent=s;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none';},2200);}
+// money: exp=accrual only, pay=cash only, spend=both
+function exp(cat,a,desc){G.wk[cat]=(G.wk[cat]||0)+a;G.q.exp+=a;if(desc)G.ledger.unshift({t:G.t,d:desc,a:-a,c:cat,acc:1});trim();}
+function pay(a,desc,cat){G.cash-=a;if(desc)G.ledger.unshift({t:G.t,d:desc,a:-a,c:cat||'other'});trim();}
+function spend(cat,a,desc){a=Math.round(a);exp(cat,a);pay(a,desc,cat);}
+function earn(a,desc){G.cash+=a;G.ledger.unshift({t:G.t,d:desc,a:a,c:'in'});trim();}
+function trim(){if(G.ledger.length>80)G.ledger.length=80;}
+function tr(id){for(var i=0;i<G.trucks.length;i++)if(G.trucks[i].id===id)return G.trucks[i];return null;}
+function dv(id){for(var i=0;i<G.drivers.length;i++)if(G.drivers[i].id===id)return G.drivers[i];return null;}
+function ld(id){for(var i=0;i<G.board.length;i++)if(G.board[i].id===id)return G.board[i];return null;}
+function fuelAt(c){return CITIES[c].fuel*G.fuelMul;}
+function spd(dr){return 52+dr.skill*1.5;}
+function dtime(mi,dr){var h=mi/spd(dr);return (h+10*Math.max(0,Math.ceil(h/11)-1))*60;}
+function cyc(dr,t){dr.log=dr.log.filter(function(x){return x.t>t-8*1440;});var s=0;dr.log.forEach(function(x){s+=x.h;});return s;}
+function mpg(t,dr){return 7.2-(100-t.cond)/100*1.1+(dr?dr.skill*.07:0);}
+// ---------- loads ----------
+function baseRpm(mi){return mi<250?3.7:mi<500?2.95:mi<900?2.55:mi<1500?2.3:2.15;}
+function genLoad(o){o=o||{};
+ var from,to,tries=0;
+ if(o.amz){var fcs=[];CITIES.forEach(function(c,i){if(c.fc)fcs.push(i);});from=pick(fcs);do{to=pick(fcs);}while(to===from);}
+ else if(G.trucks.length&&Math.random()<.5){var tt=pick(G.trucks);from=tt.city;if(tt.job)from=tt.job.load.to;var tries2=0;do{to=pick([ri(0,NC-1)]);}while((to===from||dist(from,to)>1900||Math.random()>1/(1+dist(from,to)/700)*1.6)&&++tries2<80);if(to===from)to=(from+3)%NC;if(Math.random()<.75)o.eq=tt.eq;}
+ else{var w=[],tot=0;CITIES.forEach(function(c){tot+=c.dem;w.push(tot);});var r=Math.random()*tot;from=0;while(w[from]<r)from++;
+  do{var cand=ri(0,NC-1);var d=dist(from,cand),pw=1/(1+d/650);if(cand!==from&&Math.random()<pw*1.5){to=cand;break;}}while(++tries<80);if(to===undefined)to=(from+7)%NC;}
+ var mi=Math.max(120,dist(from,to)),r2=Math.random(),eq=r2<.62?'van':r2<.85?'reefer':'flat';if(o.eq)eq=o.eq;if(o.amz)eq='van';
+ var br=o.amz?{n:'Amazon Relay',cr:'A'}:pick(BROK);if(br.cr==='F'&&Math.random()<.5)br=pick(BROK);var __x=0,rpm=.94*baseRpm(mi)*(.86+.24*CITIES[from].dem)*(CITIES[to].dem<.9?.93:1)*rnd(.9,1.12)+(eq==='reefer'?.35:eq==='flat'?.45:0);
+ if(br.cr==='C')rpm*=1.09;if(br.cr==='F')rpm*=1.24;if(!o.amz)rpm*=mktMul(eq,from,to);if(o.amz)rpm=rnd(2.45,2.95);
+ var rate=Math.max(480,Math.round(rpm*mi/5)*5);
+ var pu=G.t+ri(5,40)*60;if(o.amz)pu=G.t+ri(4,22)*60;if(o.pu)pu=o.pu;
+ var L={id:G.seq++,from:from,to:to,mi:mi,eq:eq,wt:ri(14,43)*1000,rate:rate,br:br.n,cr:br.cr,pu:pu,exp:pu+ri(0,3)*60,amz:!!o.amz,ctr:o.ctr||0,fee:br.cr==='A'?.025:br.cr==='B'?.03:.04};if(br.cr==='F')L.fake=true;
+ L.dl=L.pu+120+Math.round(dtime(mi,{skill:3})*1.2+360);
+ G.board.push(L);return L;}
+function boardTick(){
+ for(var i=G.board.length-1;i>=0;i--){var L=G.board[i];if(G.t>=L.exp&&G.t>=L.pu-60*0&&G.t>L.pu){
+  if(L.ctr){var c=G.contracts.filter(function(x){return x.id===L.ctr;})[0];if(c){spend('other',200,'Штраф по контракту: пропущен груз');G.score.amz=Math.max(0,G.score.amz-3);log('Пропущен груз по контракту '+CITIES[L.from].fc+' → штраф $200, рейтинг Amazon −3');}}
+  G.board.splice(i,1);}}
+ var want=G.t<24*60?22:ri(22,34),n=0;G.board.forEach(function(x){if(!x.ctr)n++;});
+ if(n<want&&Math.random()<.9)genLoad({amz:Math.random()<.16&&G.score.amz>=75});
+ if(Math.random()<.6&&n<want+3)genLoad({amz:Math.random()<.16&&G.score.amz>=75});}
+// ---------- planning ----------
+function free(t){
+ if(t.down)return {t:t.down.until,c:t.city};
+ if(t.job){var j=t.job;return {t:j.ph[j.ph.length-1].e,c:j.load.to};}
+ return {t:G.t,c:t.city};}
+function plan(L,dr,t0,c0){var ph=[],t=t0,dh=c0!==L.from?dist(c0,L.from):0,rs=false,need=(dh+L.mi)/spd(dr)+3.5;
+ if(cyc(dr,t0)+need>70){ph.push({k:'rest',s:t,e:t+34*60});t+=34*60;rs=true;}
+ if(dh){var d=dtime(dh,dr);ph.push({k:'dh',s:t,e:t+d,mi:dh,a:c0,b:L.from});t+=d;}
+ var arr=t;if(t<L.pu){ph.push({k:'wait',s:t,e:L.pu});t=L.pu;}
+ ph.push({k:'load',s:t,e:t+120});t+=120;
+ var d2=dtime(L.mi,dr);ph.push({k:'haul',s:t,e:t+d2,mi:L.mi,a:L.from,b:L.to});t+=d2;var hEnd=t;
+ ph.push({k:'unl',s:t,e:t+90});t+=90;
+ return {ph:ph,arr:arr,end:t,dh:dh,rs:rs,okPU:arr<=L.pu+120,onTime:hEnd<=L.dl,hEnd:hEnd};}
+function est(L,t){
+ var dr=dv(t.dr);if(!dr)return {ok:false,why:'Нет водителя'};
+ if(t.eq!==L.eq)return {ok:false,why:'Нужен '+EQN[L.eq]};
+ if(t.next)return {ok:false,why:'Уже есть следующий груз'};
+ if(L.amz&&G.score.amz<75)return {ok:false,why:'Рейтинг Amazon ниже 75'};
+ if(t.job&&t.job.load.id===L.id)return {ok:false,why:'—'};
+ var f=free(t),P=plan(L,dr,f.t,f.c);
+ if(!P.okPU)return {ok:false,why:'Не успеть на погрузку',P:P};
+ var tot=P.dh+L.mi,g=mpg(t,dr),fp=(fuelAt(f.c)+fuelAt(L.from)+fuelAt(L.to))/3,
+ fuel=tot/g*fp,tolls=tollFor(L),gross=L.rate,fee=gross*(UI.terms==='quick'&&!L.amz?L.fee:0),net=gross-fee,E={ok:true,P:P,tot:tot,dh:P.dh,fee:fee,gross:gross,tolls:tolls};
+ if(t.own==='client'){E.profit=net*t.fee;E.cost=0;E.fuel=0;E.clientNet=net*(1-t.fee)-fuel-tot*.57-tolls;}
+ else{E.fuel=fuel;E.wage=tot*dr.wage*1.0765;E.maint=tot*.22;E.cost=fuel+E.wage+E.maint+tolls;E.profit=net-E.cost;}
+ E.rpmAll=net/tot;return E;}
+function tollFor(L){var c=[19,12,14,15],tl=0;if(c.indexOf(L.from)>=0||c.indexOf(L.to)>=0)tl=Math.round(L.mi*.025+20);return tl;}
+// ---------- jobs ----------
+function assign(L,t,terms){
+ var dr=dv(t.dr),f=free(t),P=plan(L,dr,f.t,f.c);var idx=G.board.indexOf(L);if(idx<0)return;G.board.splice(idx,1);
+ var j={id:G.seq++,load:L,tr:t.id,dr:dr.id,terms:L.amz?'amz':terms,ph:P.ph,i:0,delay:0,slack0:Math.round((L.dl-P.hEnd)/60),wasLate:false,tot:P.dh+L.mi,dhmi:P.dh};
+ if(t.job||t.down){t.next=j;j.ph=null;j.queued=true;log(t.unit+': груз '+CITIES[L.from].a+'→'+CITIES[L.to].a+' поставлен в очередь');}
+ else startJob(t,j,P);
+ if(L.ctr)toast('Контракт: груз взят');}
+function startJob(t,j,P){var dr=dv(j.dr),L=j.load;j.queued=false;
+ if(!P){var f={t:G.t,c:t.city};P=plan(L,dr,G.t,t.city);}j.ph=P.ph;j.i=0;j.dhmi=P.dh;j.tot=P.dh+L.mi;t.job=j;t.next=null;
+ // arrival vs pickup window decided at ph start; enter first phase
+ enter(t,j);}
+function enter(t,j){var ph=j.ph[j.i],L=j.load,dr=dv(j.dr);if(!ph)return;
+ if(ph.k==='dh'){charge(t,dr,ph.mi,ph.a,ph.b,'порожний пробег');t.idleTo=0;}
+ if(ph.k==='load'){if(G.t>L.pu+120){failJob(t,j,'late');return;}
+  if(Math.random()<.16&&L.cr!=='X'){var h=ri(2,5);delay(j,h*60);ph=j.ph[j.i];var dp=h>2&&L.cr!=='C'?(h-2)*50:0;if(dp){G.cash+=0;j.detent=dp;}log(t.unit+': шипер задерживает погрузку на '+h+' ч'+(dp?' (детеншн +'+money(dp)+')':''));}}
+ if(ph.k==='haul'){charge(t,dr,ph.mi,ph.a,ph.b,'груженый рейс');
+  var sn=(CITIES[L.from].snow+CITIES[L.to].snow)/2,m=D(G.t).getUTCMonth();if((m===11||m<=2)&&Math.random()<sn*.55){var wh=ri(3,10);delay(j,wh*60);log(t.unit+': снегопад на маршруте, задержка '+wh+' ч');}}}
+function charge(t,dr,mi,a,b,why){if(t.own==='client'){return;}
+ var g=mpg(t,dr),gal=mi/g,cost=gal*(fuelAt(a)+fuelAt(b))/2;spend('fuel',cost,t.unit+' топливо ('+why+')');G.q.gal+=gal;
+ if(why==='груженый рейс'){var tl=tollFor({from:a,to:b,mi:mi});if(tl)spend('tolls',tl,t.unit+' толлы');}}
+function delay(j,m){var p=j.ph;for(var i=j.i;i<p.length;i++){if(i>j.i)p[i].s+=m;p[i].e+=m;}j.delay+=m;}
+function advance(){G.trucks.forEach(function(t){
+ if(t.down&&G.t>=t.down.until){log(t.unit+' снова на ходу');t.down=null;if(t.next){startJob(t,t.next);}}
+ var j=t.job;if(!j)return;var guard=0;
+ while(j&&j.ph[j.i]&&G.t>=j.ph[j.i].e&&guard++<8){var ph=j.ph[j.i];
+  if(ph.k==='rest'){dv(j.dr).log=[];}
+  if(ph.k==='dh'||ph.k==='haul'){t.city=ph.b;}
+  j.i++;
+  if(j.i>=j.ph.length){finish(t,j);j=null;break;}
+  enter(t,j);if(t.job!==j){j=t.job;break;}}
+ });}
+function recheckQueue(){G.trucks.forEach(function(t){var n=t.next;if(!n)return;var dr=dv(t.dr),f=free(t);if(!dr)return;var P=plan(n.load,dr,f.t,f.c);if(P.okPU)return;t.next=null;mk('late',40,'');log(t.unit+': предыдущий рейс задержался, следующий груз '+CITIES[n.load.from].a+'→'+CITIES[n.load.to].a+' возвращён на биржу');if(G.t<n.load.pu-60)G.board.push(n.load);else{G.score.br=Math.max(0,G.score.br-2);}});}
+function failJob(t,j,why){var L=j.load,dr=dv(j.dr);
+ if(why==='late'){G.score.br=Math.max(0,G.score.br-4);if(L.amz)G.score.amz=Math.max(0,G.score.amz-5);G.score.n++;G.score.late++;G.wk.late++;
+  log(t.unit+': опоздали на погрузку '+CITIES[L.from].a+', груз отдали другому. Рейтинг −');addEv({title:'⛔ Груз сорвался',html:'<p>'+t.unit+' не успел на погрузку в '+CITIES[L.from].n+'. Брокер отдал груз другому перевозчику.</p><div class="tip">Всегда проверяй «запас по времени»: порожний пробег + отдых водителя (HOS) могут съесть больше, чем кажется.</div>'});}
+ if(why==='crash'){log(t.unit+': груз сорван из-за аварии');}
+ t.job=null;t.city=nearestCity(t,j);if(t.next){var n=t.next;t.next=null;if(!t.down)startJob(t,n);else t.next=n;}}
+function nearestCity(t,j){var ph=j.ph[Math.min(j.i,j.ph.length-1)];return ph&&ph.a!==undefined?(ph.k==='haul'?ph.b:ph.a):t.city;}
+function finish(t,j){var L=j.load,dr=dv(j.dr),hEnd=j.ph[j.ph.length-2].e,late=hEnd>L.dl;
+ var gross=L.rate+(j.detent||0),lateH=late?Math.ceil((hEnd-L.dl)/60):0,pen=late?Math.min(gross*.25,Math.round(gross*.06*Math.ceil(lateH/2))):0;
+ gross-=pen;G.stats.del++;G.score.n++;if(G.dbg)G.dbg.push([j.slack0,Math.round(j.delay/60),late?1:0,L.mi,j.dhmi]);G.wk.loads++;G.wk.lmi+=L.mi;G.wk.dmi+=j.dhmi;
+ if(late){mk('late',pen+30,'');G.score.late++;G.wk.late++;G.score.br=Math.max(0,G.score.br-2);if(L.amz)G.score.amz=Math.max(0,G.score.amz-6);}
+ else{G.score.ot++;G.stats.ot++;G.wk.ot++;G.score.br=Math.min(100,G.score.br+1);if(L.amz)G.score.amz=Math.min(100,G.score.amz+1);}
+ var fee=0,due;if(j.terms==='quick'){fee=gross*L.fee;due=G.t+2*1440;}else if(j.terms==='amz'){due=G.t+9*1440;}else{due=G.t+30*1440;}
+ if(j.terms==='std'&&G.factor){fee=gross*.03;due=G.t+60;}
+ var net=gross-fee,mine=t.own==='client'?net*t.fee:gross;
+ G.stats.rev+=mine;G.wk.rev+=mine;G.q.rev+=mine;if(fee&&t.own!=='client')exp('fees',fee);
+ if(t.own==='client'){ var cNet=net*(1-t.fee)-(j.tot/mpg(t,dr)*fuelAt(L.to)+j.tot*.57+tollFor(L));var cpm=cNet/j.tot;t.happy=Math.max(0,Math.min(100,t.happy+(cpm>.7?3:cpm>.4?0:-5)));t.wmi+=j.tot;t.wrev+=net*(1-t.fee);
+  var pr=pen?' штраф '+money(pen):'';log(t.unit+' доставил '+CITIES[L.from].a+'→'+CITIES[L.to].a+': комиссия '+money(mine)+(late?' (ОПОЗДАНИЕ)':'')+pr);}
+ else{ var w=j.tot*dr.wage*1.0765;exp('wages',w,t.unit+' зарплата водителю');G.payable+=w;exp('maint',j.tot*.22);pay(j.tot*.22,t.unit+' обслуживание','maint');t.wmi+=j.tot;t.wrev+=net;
+  log(t.unit+' доставил '+CITIES[L.from].a+'→'+CITIES[L.to].a+': '+money(gross)+(late?' (ОПОЗДАНИЕ −'+money(pen)+')':''));}
+ t.mi+=j.tot;t.cond=Math.max(5,t.cond-j.tot/260);dr.miles+=j.tot;dr.log.push({t:G.t,h:j.tot/spd(dr)+3.5});
+ if(j.terms==='std'&&G.factor){earn(net*(t.own==='client'?t.fee:1),'Факторинг: '+L.br);}
+ else G.ar.push({id:G.seq++,amt:net*(t.own==='client'?t.fee:1),due:due,br:L.br,cr:L.cr,lost:(L.cr==='C'&&Math.random()<.13)||(L.cr==='F'&&Math.random()<.6),known:!!G.known[L.br],u:t.unit});
+ if(dr&&!dr.oo){dr.happy=Math.max(0,Math.min(100,dr.happy+(late?-3:1)));}
+ t.job=null;t.city=L.to;t.idle=0;
+ if(t.next){var n=t.next;t.next=null;startJob(t,n);}
+ if(G.stats.del===1)addEv({title:'🎉 Первая доставка',html:'<p>Комиссия попадёт на счёт, когда брокер заплатит. Оплата «quick pay» приходит за 2 дня (дороже на 2.5–4%), обычная — через 30 дней (Net 30).</p><div class="tip">Начинающей компании нужен быстрый cash flow: на старте почти всегда бери Quick pay.</div>'});}
+// ---------- random events ----------
+function hourEvents(){G.trucks.forEach(function(t){var j=t.job;if(!j||t.down)return;var ph=j.ph[j.i];if(!ph||(ph.k!=='haul'&&ph.k!=='dh'))return;var dr=dv(j.dr);
+ var pb=(100-t.cond)/100*.011;if(Math.random()<pb){breakdown(t,j);return;}
+ var pa=.00022*(6-dr.skill)/2*(1+dr.risk*.7);if(Math.random()<pa)accident(t,j);});}
+function breakdown(t,j){var cl=t.own==='client';
+ if(cl){var hh=ri(8,30);mk('bd',0,'');delay(j,hh*60);t.cond=Math.min(100,t.cond+15);log(t.unit+' (клиент): поломка, '+hh+' ч простоя. Клиент недоволен.');t.happy=Math.max(0,t.happy-4);return;}
+ var a=ri(500,1100),b=ri(900,1700);delay(j,6*60);
+ addEv({title:'🔧 Поломка: '+t.unit,html:'<p>Тягач '+t.unit+' встал посреди рейса. Груз '+CITIES[j.load.from].a+' → '+CITIES[j.load.to].a+'.</p><div class="tip">Мобильный механик быстрее, эвакуатор в сервис дороже, но чинит капитально (+25 к состоянию).</div>',
+ btns:[{l:'🔧 Механик на месте — '+money(a)+', ~'+10+' ч',f:function(){spend('maint',a,t.unit+' ремонт на трассе');delay(j,ri(1,7)*60);t.cond=Math.min(100,t.cond+10);}},{l:'🚚 Эвакуатор в сервис — '+money(b)+', ~36 ч',f:function(){spend('maint',b,t.unit+' эвакуатор+ремонт');delay(j,ri(22,38)*60);t.cond=Math.min(100,t.cond+30);}}]});}
+function accident(t,j){var cl=t.own==='client',ded=2500,days=ri(5,10);
+ if(!cl){spend('other',ded+(G.noCover?12000:0),t.unit+' ДТП: франшиза'+(G.noCover?' + непокрытый ущерб':''));}G.insMul+=.07;G.score.br=Math.max(0,G.score.br-5);
+ addEv({title:'💥 ДТП: '+t.unit,html:'<p>Водитель попал в аварию. Никто не пострадал, но тягач в ремонте ~'+days+' дней, груз сорван.</p>'+(cl?'':'<p>Франшиза: <b>'+money(ded)+'</b>.</p>')+'<div class="warn">Страховка на следующих неделях подорожает на 7%. Нанимай водителей с проверкой MVR/PSP и опытом — аварии дорого стоят.</div>'});
+ var ph=j.ph[j.i];if(ph&&ph.a!==undefined)t.city=ph.a;t.down={until:G.t+days*1440};failJob(t,j,'crash');t.cond=Math.max(15,t.cond-20);}
+// ---------- events queue ----------
+function addEv(e){UI.evq.push(e);}
+// ---------- AI dispatchers ----------
+function aiDispatch(){var staff=G.staff.disp;if(!staff.length)return;var cap=0,q=0;staff.forEach(function(d){cap+=d.cap;q=Math.max(q,d.q);});
+ var cands=G.trucks.filter(function(t){if(t.next||!t.dr)return false;if(t.down)return false;var f=free(t);return f.t-G.t<=6*60;});
+ cands.sort(function(a,b){return a.id-b.id;});var used=0;
+ G.trucks.forEach(function(t){if(t.job||t.next)used++;});
+ cands.forEach(function(t){if(used>=cap)return;var ok=[],dr=dv(t.dr);if(dr&&dr.rest)return;
+  G.board.forEach(function(L){if(L.ctr&&false)return;if(L.amz&&G.score.amz<75)return;var oldT=UI.terms;UI.terms='quick';var e=est(L,t);UI.terms=oldT;if(!e.ok||!e.P.onTime)return;if(t.job&&e.P.arr>L.pu-120)return;if((L.cr==='C'||L.cr==='F')&&(staff.some(function(d){return d.lvl===2;})||Math.random()<(L.cr==='F'?.5:.25)))return;if(e.profit<(t.own==='client'?20:60))return;if(e.P.rs&&Math.random()<.7)return;ok.push({L:L,e:e});});
+  if(!ok.length)return;ok.sort(function(a,b){return t.own==='client'?(b.e.rpmAll-a.e.rpmAll):b.e.profit-a.e.profit;});
+  var ch=Math.random()<q?ok[0]:pick(ok.slice(0,Math.min(5,ok.length)));UI.terms='quick';assign(ch.L,t,'quick');used++;G.staff.disp.forEach(function(d){d.booked=(d.booked||0)+1;});});}
+// ---------- candidates / market / contracts ----------
+function genCands(){G.candDrv=[];for(var i=0;i<4;i++){var d=mkDriver(false);G.candDrv.push(d);}G.candOO=[];for(var k=0;k<3;k++){var o=mkDriver(true,ri(1,4));var e=Math.random()<.65?'van':Math.random()<.6?'reefer':'flat';G.candOO.push({d:o,eq:e,yr:ri(2015,2021),ask:askFee(o.skill)});}}
+function genMarket(){G.market=[];for(var i=0;i<4;i++){var t=mkTruck('owned',Math.random()<.7?'van':Math.random()<.6?'reefer':'flat',null,0);t.id=G.seq++;t.unit=0;t.price=Math.max(30000,t.price);G.market.push(t);}}
+function genCtr(){G.ctrOffers=[];var fcs=[];CITIES.forEach(function(c,i){if(c.fc)fcs.push(i);});for(var i=0;i<4;i++){var a=pick(fcs),b;do{b=pick(fcs);}while(b===a||dist(a,b)>1300||dist(a,b)<150);G.ctrOffers.push({id:G.seq++,from:a,to:b,mi:dist(a,b),per:ri(3,6),rpm:Math.round(rnd(2.55,2.95)*100)/100,min:ri(85,92)});}}
+// ---------- mentor: mistakes, advice ----------
+var MKT={neg:['Рейсы в убыток','Смотри строку «Прибыль» до назначения. В минус — торгуйся или отказывайся.'],dh:['Лишний порожний пробег','Бери груз, который начинается рядом с точкой выгрузки.'],tight:['Рейсы без запаса по времени','Нужен запас 4+ часа: задержки на погрузке и погода случаются часто.'],risk:['Непроверенные брокеры','Проверь кредитный отчёт за $15, это дешевле, чем потерянный груз.'],cash:['Net 30 при пустой кассе','Когда денег мало, бери Quick pay или включай факторинг.'],late:['Опоздания','Штраф + падение рейтинга. Предупреждай брокера о задержках заранее.'],idle:['Простой тягачей','Каждый час простоя — потерянные деньги. Бронируй следующий груз заранее.'],fraud:['Мошенничество и неоплата','Проверяй брокеров. Слишком выгодное предложение = красный флаг.'],bd:['Поломки клиентов','Следи за состоянием тягачей клиентов.'],det:['Недополученный detention','Фиксируй время простоя в письме брокеру.'],ctr:['Пропущенные контракты','Контракт со складом надёжнее брать, когда есть свободный тягач.'],tax:['Штрафы за налоги','Бухгалтер или календарь: налоги платят вовремя.']};
+function mk(k,c,d){G.mk=G.mk||{};G.mkW=G.mkW||{};[G.mk,G.mkW].forEach(function(m){m[k]=m[k]||{n:0,c:0};m[k].n++;m[k].c+=c;});}
+function advice(L,t,e){var a=[],rpm=L.rate/L.mi,bm=baseRpm(L.mi)+(L.eq==='reefer'?.35:L.eq==='flat'?.45:0),slack=Math.round((L.dl-e.P.hEnd)/60);
+ if(!L.amz&&!G.known[L.br])a.push(['warn','Брокер не проверен — проверь кредитный отчёт ($15).']);
+ else if(L.cr==='C')a.push(['dang','Брокер C: высокий риск неоплаты. Бери только с Quick pay или откажись.']);
+ else if(L.cr==='F')a.push(['dang','ПРИЗНАКИ МОШЕННИЧЕСТВА: новая компания, ставка выше рынка. Откажись.']);
+ if(t.own!=='client'&&e.profit<0)a.push(['dang','Рейс в убыток '+money(e.profit)+'. Не бери без повышения ставки.']);
+ if(rpm<bm*.88)a.push(['warn','Ставка ниже рынка (около $'+bm.toFixed(2)+'/ми). Попробуй поторговаться.']);
+ if(e.dh>120&&e.dh>L.mi*.25)a.push(['warn','Порожний пробег '+e.dh+' ми ('+Math.round(e.dh/(e.dh+L.mi)*100)+'% рейса). Ищи груз ближе.']);
+ if(slack<3)a.push(['dang','Запас по времени '+slack+' ч: любая задержка = опоздание и штраф.']);
+ if(e.P.rs)a.push(['warn','Водителю нужен рестарт 34 ч: лимит 70 ч за 8 дней.']);
+ if(UI.terms==='std'&&G.cash<3000&&!G.factor&&!L.amz)a.push(['warn','Денег мало, а при Net 30 ждать 30 дней. Лучше Quick pay.']);
+ if(t.own==='client'&&e.clientNet/e.tot<.4)a.push(['warn','Клиент заработает меньше $0.40/ми: он может уйти.']);
+ return a.slice(0,3);}
+
+// ---------- market: seasons, drift, events ----------
+function askFee(skill){var a={1:[.1,.11,.12],2:[.08,.09,.1],3:[.06,.07,.08],4:[.05,.06,.07]};return pick(a[skill]||a[2]);}
+var SEAS={van:[.86,.88,.95,1,1.02,1,.98,1,1.05,1.15,1.2,1.15],reefer:[.9,.9,1,1.12,1.2,1.25,1.15,1.1,1,.98,1.05,1.1],flat:[.85,.85,1,1.1,1.15,1.2,1.18,1.15,1.12,1.05,.9,.85]};
+function seasonMul(eq,t){return SEAS[eq][D(t).getUTCMonth()];}
+var MEV=[{n:'Ураган на побережье Флориды',c:[17,16],m:[1.6,2.2]},{n:'Забастовка в порту Лос-Анджелеса',c:[1],m:[1.4,1.9]},{n:'Урожай: рефрижераторы нарасхват',eq:'reefer',m:[1.3,1.6]},{n:'Дефицит водителей перед праздниками',all:1,m:[1.25,1.5]},{n:'Метели в Чикаго и Миннеаполисе',c:[12,11],m:[1.3,1.7]},{n:'Нехватка платформ: стройсезон',eq:'flat',m:[1.3,1.6]}];
+function evApplies(e,eq,a,b){return e.all||(e.eq&&e.eq===eq)||(e.c&&(e.c.indexOf(a)>=0||e.c.indexOf(b)>=0));}
+function mktMul(eq,a,b){var x=seasonMul(eq,G.t)*(1+(G.mkt?G.mkt[eq]:0));if(G.mev&&evApplies(G.mev,eq,a,b))x*=G.mev.mult;return x;}
+function marketDaily(){var m=G.mkt;['van','reefer','flat'].forEach(function(k){m[k]=Math.max(-.15,Math.min(.2,m[k]*.93+rnd(-.018,.018)));});
+ if(G.mev&&G.t>=G.mev.until){log('Рынок: событие закончилось — '+G.mev.n);G.mev=null;}
+ if(!G.mev&&Math.random()<.025){var e=pick(MEV);G.mev={n:e.n,c:e.c,eq:e.eq,all:e.all,mult:Math.round(rnd(e.m[0],e.m[1])*100)/100,until:G.t+ri(4,9)*1440};log('📈 Рынок: '+e.n+'. Ставки ×'+G.mev.mult+' на '+Math.round((G.mev.until-G.t)/1440)+' дн.');
+  addEv({title:'📈 Скачок рынка',html:'<p><b>'+e.n+'</b>.</p><p>Ставки на подходящих направлениях выросли в <b>×'+G.mev.mult+'</b> примерно на '+Math.round((G.mev.until-G.t)/1440)+' дней.</p><div class="tip">В такие дни диспетчеры зарабатывают больше всего. Не бери старые дешёвые грузы, ищи новые дорогие. Но контракты по фиксированной ставке в такие дни невыгодны.</div>'});}}
+function marketLine(){var m=D(G.t).getUTCMonth();function f(k,n){var x=seasonMul(k,G.t)*(1+G.mkt[k]),c=x>=1.08?'gr':x<=.93?'rd':'';return n+' <b class="'+c+'">×'+x.toFixed(2)+'</b>';}
+ return f('van','Van')+' · '+f('reefer','Reefer')+' · '+f('flat','Flatbed');}
+// ---------- time engine ----------
+var WEEKLY_INS=360,DRV_COST=300;
+function netWorth(){var v=G.cash,ar=0;G.ar.forEach(function(a){if(!a.lost)ar+=a.amt;});v+=ar;G.trucks.forEach(function(t){if(t.own==='owned')v+=truckValue(t)-t.bal;});v-=G.loan;v-=G.payable;if(G.terminal)v+=G.terminal*9000;return v;}
+function truckValue(t){return Math.round(t.price*(.55+.45*t.cond/100)*.85/100)*100;}
+function arTotal(){var s=0;G.ar.forEach(function(a){if(!a.lost)s+=a.amt;});return s;}
+function tick(){
+ G.t+=60;var d=D(G.t),dow=d.getUTCDay(),hr=d.getUTCHours();
+ advance();recheckQueue();hourEvents();
+ // collections
+ for(var i=G.ar.length-1;i>=0;i--){var a=G.ar[i];if(G.t>=a.due){if(a.lost){exp('other',a.amt,'Безнадёжный долг: '+a.br);log('⚠ Брокер '+a.br+' не заплатил '+money(a.amt)+'. Это мошенничество/банкротство брокера.');addEv({title:'⚠ Брокер не заплатил',html:'<p><b>'+a.br+'</b> (кредитный рейтинг C) не заплатил '+money(a.amt)+'. Деньги потеряны.</p><div class="tip">Реальные диспетчеры проверяют брокера: кредитный рейтинг, days-to-pay, отзывы. Рейтинг C = высокий риск. Высокая ставка у «C» — приманка.</div>'});}
+   else earn(a.amt,'Оплата от '+a.br+' ('+a.u+')');G.ar.splice(i,1);}}
+ // down trucks: idle counter
+ G.trucks.forEach(function(t){if(!t.job&&!t.down&&!t.next&&t.dr){t.idle++;if(t.idle>12)mk('idle',t.own==='client'?6:30,'');}else t.idle=0;});
+ if(G.staff.disp.length)aiDispatch();
+ boardTick();scenTick();
+ if(dow===5&&hr===18){if(G.payable>0){var p=G.payable;pay(p,'Зарплата водителям (пятница)','wages');G.payable=0;}}
+ if(hr===0){if(dow===1)weekly();daily();}
+ if(d.getUTCDate()===1&&hr===0&&(d.getUTCMonth()%3===0)&&G.t>1000)quarter();
+ if(G.tax.due>0&&G.t>=G.tax.dueT)payTaxes(true);
+ if(G.cash<-8000&&!G.over){G.over=true;addEv({title:'💀 Банкротство',html:'<p>На счёте '+money(G.cash)+'. Кредиторы забрали компанию.</p><div class="tip">Главная причина — кассовый разрыв: расходы (топливо, зарплата) идут сразу, а брокеры платят через 30 дней. Используй quick pay или factoring, держи резерв на 2–3 недели расходов.</div>',btns:[{l:'🔄 Начать заново',f:function(){newGame();UI.truck=null;save();}}]});}
+ checkGoals();
+}
+function daily(){marketDaily();
+ // terminal storage fill
+ if(G.terminal){var ontime=G.score.n?G.score.ot/G.score.n:.8;var target=ontime>.85?.85:.5;G.fill+=(target-G.fill)*.06;}
+ G.trucks.forEach(function(t){if(t.own==='client'&&t.idle>=24*4&&Math.random()<.5)t.happy=Math.max(0,t.happy-3);});
+ save();}
+function weekly(){var w=G.wk,fixed=0,ins=0,lease=0,staff=0;
+ // insurance, fixed
+ G.trucks.forEach(function(t){if(t.own==='owned'){ins+=WEEKLY_INS*G.insMul;lease+=t.note;if(t.bal>0){t.bal=Math.max(0,t.bal-t.note*.82);}if(t.bal<=0)t.note=0;fixed+=G.terminal?35:85;}});
+ var ownedN=G.trucks.filter(function(t){return t.own==='owned';}).length;
+ var soft=60+8*G.trucks.length;fixed+=soft;
+ if(G.terminal)fixed+=G.terminal*520;
+ G.staff.disp.forEach(function(d){staff+=d.pay;});if(G.staff.acct)staff+=260;
+ if(ins)spend('ins',ins,'Страховка за неделю');if(lease)spend('lease',lease,'Платежи по тягачам');spend('fixed',fixed,'Стоянка, ПО/ELD'+(G.terminal?', терминал':''));if(staff)spend('staff',staff,'Зарплата офиса');
+ if(G.loan>0){var iv=G.loan*.003;spend('other',iv,'Проценты по кредиту');}
+ if(G.terminal){var inc=Math.round(G.terminal*400*5*G.fill);G.wk.store=inc;G.wk.rev+=inc;G.q.rev+=inc;earn(inc,'Складские услуги (терминал)');}
+ // contracts: new loads
+ G.contracts.forEach(function(c){for(var i=0;i<c.per;i++){var pu=G.t+ (6+i*Math.floor(110/c.per)+ri(0,6))*60;var L=genLoad({amz:true,pu:pu,ctr:c.id});L.from=c.from;L.to=c.to;L.mi=c.mi;L.rate=Math.round(c.mi*c.rpm/5)*5;L.exp=pu+120;L.dl=pu+120+Math.round(dtime(c.mi,{skill:3})*1.2+300);L.br='Контракт '+CITIES[c.from].fc;L.cr='A';L.eq='van';}});
+ // report
+ w.mk=G.mkW||{};G.mkW={};var cost=0;for(var k in CATN)cost+=(w[k]||0);var profit=w.rev-cost;w.profit=profit;w.cost=cost;w.end=G.t;w.cash=G.cash;w.trucks=G.trucks.length;
+ G.weeks.push(w);if(G.weeks.length>16)G.weeks.shift();G.wk=blankWk();
+ // market refresh
+ G.fuelMul=Math.max(.85,Math.min(1.25,G.fuelMul+rnd(-.04,.04)));genCands();genMarket();if(!G.ctrOffers.length||Math.random()<.4)genCtr();
+ // clients churn
+ G.trucks.slice().forEach(function(t){if(t.own==='client'&&t.happy<22&&!t.job&&!t.next){G.trucks.splice(G.trucks.indexOf(t),1);G.drivers=G.drivers.filter(function(d){return d.id!==t.dr;});log('Owner-operator '+t.unit+' ушёл к другому диспетчеру (мало зарабатывал).');addEv({title:'👋 Клиент ушёл',html:'<p>Owner-operator <b>'+t.unit+'</b> перешёл к другому диспетчеру: он зарабатывал слишком мало. Диспетчер получает комиссию, только если клиент в плюсе.</p>'});}});
+ // drivers quit
+ G.drivers.forEach(function(d){if(!d.oo){var t=tr(d.truck);if(t&&t.wmi<1300)d.happy-=6;else if(t&&t.wmi>2000)d.happy=Math.min(100,d.happy+4);}});
+ G.drivers.slice().forEach(function(d){if(!d.oo&&d.happy<18&&Math.random()<.5){var t=tr(d.truck);if(t&&!t.job&&!t.next){t.dr=null;G.drivers.splice(G.drivers.indexOf(d),1);log('Водитель '+d.name+' уволился');addEv({title:'👋 Водитель уволился',html:'<p><b>'+d.name+'</b> ушёл: мало миль и низкая зарплата. Тягач '+t.unit+' стоит без водителя.</p>'});}}});
+ G.trucks.forEach(function(t){t.wmi=0;t.wrev=0;});
+ addEv(reportEv(G.weeks[G.weeks.length-1]));
+ save();}
+function quarter(){var prof=Math.max(0,G.q.rev-G.q.exp),tax=Math.round(prof*.22),ifta=Math.round(G.q.gal*.09);
+ if(tax+ifta>0){G.tax.due+=tax+ifta;G.tax.ifta=ifta;G.tax.dueT=G.t+15*1440;G.tax.paid=false;
+ if(G.staff.acct)log('Бухгалтер подготовил налоги '+money(tax+ifta)+' (оплата через 15 дней).');
+ else addEv({title:'🧾 Конец квартала — налоги',html:'<p>Прибыль за квартал: <b>'+money(G.q.rev-G.q.exp)+'</b>.</p><p>Налог (оценка 22%): <b>'+money(tax)+'</b><br>IFTA (топливный налог по штатам): <b>'+money(ifta)+'</b></p><div class="warn">Срок — 15 дней. Заплати во вкладке «Деньги». Просрочка: +10% штраф. Бухгалтер ($260/нед) делает это сам.</div>'});}
+ G.q={rev:0,exp:0,gal:0};
+ var d=D(G.t);if(d.getUTCMonth()===6){var hv=550*G.trucks.filter(function(t){return t.own==='owned';}).length;if(hv){G.tax.due+=hv;G.tax.dueT=G.t+15*1440;G.tax.paid=false;log('Ежегодный налог HVUT (Form 2290): '+money(hv));}}}
+function payTaxes(auto){if(G.tax.due<=0)return;var amt=G.tax.due;
+ if(auto&&!G.staff.acct){var late=Math.round(G.tax.due*.1);mk('tax',late,'');G.tax.due+=late;G.tax.dueT=G.t+7*1440;log('Просрочены налоги: штраф '+money(late));if(!G.tax.warned){G.tax.warned=1;} return;}
+ spend('tax',amt,'Налоги и IFTA');G.tax.due=0;G.tax.paid=true;G.tax.warned=0;toast('Налоги оплачены');}
+function reportEv(w){var rows=[['Выручка (комиссия/доход)',w.rev]];for(var k in CATN)if(w[k])rows.push([CATN[k],-w[k]]);
+ var miles=w.lmi+w.dmi,dh=miles?Math.round(w.dmi/miles*100):0,ot=w.loads?Math.round(w.ot/w.loads*100):0;
+ return {title:'📊 Итоги недели',html:'<table>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td class="'+(r[1]<0?'rd':'gr')+'">'+money(r[1])+'</td></tr>';}).join('')+'<tr><td><b>Прибыль</b></td><td class="'+(w.profit>=0?'gr':'rd')+'"><b>'+money(w.profit)+'</b></td></tr></table>'+
+ '<div class="row sm" style="margin-top:8px"><span>Грузов: <b>'+w.loads+'</b></span><span>Порожний пробег: <b>'+dh+'%</b></span><span>Вовремя: <b>'+ot+'%</b></span></div>'+
+ mkBlock(w)+(dh>18?'<div class="warn">Порожний пробег (deadhead) выше 18%. Подбирай грузы так, чтобы следующий груз начинался рядом с точкой выгрузки.</div>':'')+(w.profit<0?'<div class="dang">Неделя в минус. Проверь: ставки за милю, порожний пробег, не берёшь ли ты дешёвые грузы.</div>':'<div class="tip">Откладывай резерв: минимум 2 недели расходов на счёте и 22% прибыли на налоги.</div>')};}
+var GOALS=[['d5','Доставить 5 грузов вовремя',function(){return G.stats.ot>=5;}],['wk','Первая прибыльная неделя',function(){return G.weeks.some(function(w){return w.profit>0;});}],['t1','Купить первый свой тягач',function(){return G.trucks.some(function(t){return t.own==='owned';});}],['disp','Нанять диспетчера',function(){return G.staff.disp.length>0;}],['acct','Нанять бухгалтера',function(){return G.staff.acct;}],['t5','Парк из 5 тягачей',function(){return G.trucks.length>=5;}],['ctr','Подписать контракт со складом',function(){return G.contracts.length>0;}],['k50','$50 000 на счёте',function(){return G.cash>=50000;}],['t10','Парк из 10 тягачей',function(){return G.trucks.length>=10;}],['term','Построить терминал',function(){return G.terminal>0;}],['t20','Парк из 20 тягачей и 10 сотрудников',function(){return G.trucks.length>=20&&G.staff.disp.length+(G.staff.acct?1:0)+G.drivers.filter(function(d){return !d.oo;}).length>=10;}],['t50','Огромный парк: 50 тягачей',function(){return G.trucks.length>=50;}]];
+function checkGoals(){GOALS.forEach(function(g){if(!G.goals[g[0]]&&g[2]()){G.goals[g[0]]=1;toast('🎯 Цель: '+g[1]);log('🎯 Цель выполнена: '+g[1]);}});}
+// ---------- save ----------
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}}
+function loadG(){try{var s=localStorage.getItem(SAVE);if(s){G=JSON.parse(s);return true;}}catch(e){}return false;}
+function mkBlock(w){var m=w.mk||{},arr=Object.keys(m).map(function(k){return [k,m[k]];}).filter(function(x){return MKT[x[0]];});arr.sort(function(a,b){return (b[1].c+b[1].n)-(a[1].c+a[1].n);});
+ var sk=G.skill,tot=sk.good+sk.bad;var h='<div class="h" style="margin-top:10px">🎓 Наставник</div>';
+ if(!arr.length)h+='<div class="tip">Ошибок на этой неделе нет. Так держать!</div>';
+ else{var tc=0;arr.forEach(function(x){tc+=x[1].c;});h+='<div class="warn">Ошибки недели'+(tc>0?': потеряно около <b>'+money(tc)+'</b>':'')+'.'+arr.slice(0,3).map(function(x){return '<br>• <b>'+MKT[x[0]][0]+'</b> ×'+x[1].n+(x[1].c>0?' ('+money(x[1].c)+')':'')+': '+MKT[x[0]][1];}).join('')+'</div>';}
+ if(tot)h+='<div class="sm mu">Ситуации с решениями: '+sk.good+' верных из '+tot+'</div>';return h;}
+// ---------- live situations ----------
+function pickTr(f){var a=G.trucks.filter(f);return a.length?pick(a):null;}
+function phOf(t){return t.job&&t.job.ph[t.job.i];}
+function dName(t){var d=t.dr?dv(t.dr):null;return d?d.name:'Водитель';}
+var SCN=[
+{id:'traffic',w:3,ctx:function(){return pickTr(function(t){var p=phOf(t);return p&&p.k==='haul'&&p.e-G.t>240;});},
+ title:'📞 Водитель звонит: пробка',txt:function(t){return '<b>'+dName(t)+'</b> ('+t.unit+'): «Авария впереди, стоим. Опоздаю часа на два». Груз '+CITIES[t.job.load.from].a+' → '+CITIES[t.job.load.to].a+'.';},
+ ch:[{l:'📣 Предупредить брокера и получателя',good:1,run:function(t){delay(t.job,120);if(Math.random()<.85){t.job.load.dl+=240;G.score.br=Math.min(100,G.score.br+1);return 'Брокер продлил окно доставки. Опоздания не будет.';}return 'Брокер принял к сведению, но окно не продлил.';}},
+ {l:'🤐 Ничего не говорить',good:0,run:function(t){delay(t.job,120);mk('late',60,'');return 'Задержка 2 часа. Брокер узнал сам, когда груз не приехал вовремя.';}},
+ {l:'🏎 Приказать гнать, чтобы наверстать',good:0,run:function(t){delay(t.job,40);if(Math.random()<.3){spend('other',1100,'Штраф: превышение часов HOS');return 'Проверка: нарушение HOS. Штраф $1 100.';}if(Math.random()<.12){accident(t,t.job);return 'Водитель устал и попал в аварию.';}return 'Наверстали час, но рисковали.';}}],
+ why:'Профессионал сообщает о задержке сразу. Большинство брокеров продлевают окно доставки. Гнать нельзя: лимиты часов и штрафы дороже, чем опоздание.'},
+{id:'ratecut',w:3,ctx:function(){return pickTr(function(t){var p=phOf(t);return p&&p.k==='dh'&&!t.job.load.amz;});},
+ title:'💬 Брокер снижает ставку',txt:function(t){return 'Брокер <b>'+t.job.load.br+'</b>: «Рынок упал, снизим ставку на $150, ок?» Rate confirmation уже подписан.';},
+ ch:[{l:'🚫 Отказать: подписанный rate confirmation',good:1,run:function(t){G.score.br=Math.min(100,G.score.br+1);return 'Брокер замолчал и оставил ставку. Договор есть договор.';}},
+ {l:'✅ Согласиться на −$150',good:0,run:function(t){t.job.load.rate-=150;mk('ratecut',150,'');return 'Ставка снижена. Теперь брокеры знают, что тебя можно давить.';}},
+ {l:'🤝 Предложить −$75 и бонус на следующий груз',good:null,run:function(t){t.job.load.rate-=75;return 'Компромисс. Но подписанную ставку лучше не отдавать.';}}],
+ why:'После подписания rate confirmation брокер не вправе менять ставку. Поддавшись один раз, будешь поддаваться всегда.'},
+{id:'detention',w:3,ctx:function(){return pickTr(function(t){var p=phOf(t);return p&&(p.k==='load')&&!t.job.load.amz&&t.own!=='x';});},
+ title:'⏱ Шипер задерживает погрузку',txt:function(t){return 'На погрузке в '+CITIES[t.job.load.from].n+' '+t.unit+' ждёт уже 4 часа. Бесплатно положено 2 часа.';},
+ ch:[{l:'✉ Зафиксировать время и запросить detention',good:1,run:function(t){t.job.detent=(t.job.detent||0)+100;return 'Брокер подтвердил detention: +$100 к ставке (2 часа × $50).';}},
+ {l:'🙈 Ничего не делать',good:0,run:function(t){mk('det',100,'');return 'Время ушло, денег нет. Детеншн платят только по запросу.';}},
+ {l:'📞 Позвонить шиперу и поругаться',good:null,run:function(t){return 'Загрузили быстрее, но брокер недоволен тоном.';}}],
+ why:'Detention — деньги за простой после 2 часов (около $50/час). Нужно письменно зафиксировать время заезда и сразу сообщить брокеру.'},
+{id:'fake',w:2,ctx:function(){return G.t>60?{}:null;},
+ title:'📧 Выгодное письмо',txt:function(){return 'Пишет «брокер» с новым номером: груз на 30% выше рынка. Просит заплатить $500 «страховой депозит» на карту до погрузки. Домен письма создан на этой неделе.';},
+ ch:[{l:'🔎 Проверить MC в FMCSA и не платить',good:1,run:function(){return 'MC принадлежит другой компании, а телефон виртуальный. Это мошенники. Ты ничего не потерял.';}},
+ {l:'💸 Заплатить депозит, ставка слишком хорошая',good:0,run:function(){spend('other',500,'Мошенники: «депозит»');mk('fraud',500,'');return 'Деньги ушли, груза нет. Настоящие брокеры никогда не просят предоплату от перевозчика.';}},
+ {l:'📞 Позвонить на номер с официального сайта',good:1,run:function(){return 'Настоящий брокер сказал: «Мы никому не писали». Ты предотвратил мошенничество.';}}],
+ why:'Брокер не просит депозит с перевозчика. Проверяй MC/DOT в FMCSA, звони на официальный номер, а не на тот, что в письме. Слишком хорошая ставка — красный флаг.'},
+{id:'advance',w:2,ctx:function(){return pickTr(function(t){return t.own==='owned'&&t.dr;});},
+ title:'💵 Водитель просит аванс',txt:function(t){return '<b>'+dName(t)+'</b> просит аванс $600 до пятницы: «Семья, срочно».';},
+ ch:[{l:'💳 Дать $300 на топливную карту',good:1,run:function(t){var d=dv(t.dr);pay(300,'Аванс водителю','other');G.payable=Math.max(0,G.payable-300);if(d)d.happy=Math.min(100,d.happy+8);return 'Аванс выдан частично и вычтен из зарплаты. Водитель доволен.';}},
+ {l:'💰 Дать все $600 наличными',good:0,run:function(t){var d=dv(t.dr);pay(600,'Аванс водителю','other');G.payable=Math.max(0,G.payable-600);if(d)d.happy=Math.min(100,d.happy+10);return 'Теперь он будет просить каждую неделю. Контроль потерян.';}},
+ {l:'🚫 Отказать',good:null,run:function(t){var d=dv(t.dr);if(d)d.happy=Math.max(0,d.happy-12);return 'Водитель обиделся. Мотивация упала.';}}],
+ why:'Аванс — нормальная практика, но частичный и под вычет из зарплаты. Так сохраняешь и лояльность, и контроль.'},
+{id:'discount',w:2,ctx:function(){return pickTr(function(t){return t.own==='client'&&t.fee>.05;});},
+ title:'🤝 Клиент просит скидку',txt:function(t){return 'Owner-operator <b>'+t.unit+'</b>: «Другой диспетчер берёт 5%. Снизишь с '+Math.round(t.fee*100)+'% — останусь».';},
+ ch:[{l:'↘ Предложить 6%',good:1,run:function(t){t.fee=.06;t.happy=Math.min(100,t.happy+20);return 'Договорились на 6%. Клиент остаётся.';}},
+ {l:'🚫 Отказать',good:0,run:function(t){if(Math.random()<.5&&!t.job&&!t.next){G.trucks.splice(G.trucks.indexOf(t),1);G.drivers=G.drivers.filter(function(d){return d.id!==t.dr;});return 'Клиент ушёл к другому диспетчеру.';}t.happy=Math.max(0,t.happy-10);return 'Клиент недоволен, но пока остался.';}},
+ {l:'✅ Согласиться на 5%',good:null,run:function(t){t.fee=.05;t.happy=Math.min(100,t.happy+30);return 'Клиент доволен, но твоя комиссия упала.';}}],
+ why:'Компромисс (чуть ниже) сохраняет клиента и доход. Потерять клиента дороже, чем потерять 2% комиссии.'},
+{id:'storm',w:2,ctx:function(){var m=D(G.t).getUTCMonth();if(!(m===11||m<=2))return null;return pickTr(function(t){var p=phOf(t);return p&&p.k==='haul'&&p.e-G.t>300;});},
+ title:'❄ Метель на перевале',txt:function(t){return '<b>'+dName(t)+'</b> ('+t.unit+'): «Ветер 50 миль/ч, видимость нулевая. Что делаем?»';},
+ ch:[{l:'🛑 Остановиться на ночь, предупредить брокера',good:1,run:function(t){delay(t.job,480);t.job.load.dl+=600;return 'Переждали бурю. Окно доставки продлено, все целы.';}},
+ {l:'➡ Ехать дальше: груз срочный',good:0,run:function(t){if(Math.random()<.25){accident(t,t.job);return 'Занесло на льду. Авария.';}return 'Проскочили, но это была лотерея.';}},
+ {l:'🐢 Ехать медленно',good:null,run:function(t){delay(t.job,120);if(Math.random()<.08){accident(t,t.job);return 'Всё равно съехали с дороги.';}return 'Доехали с задержкой 2 часа.';}}],
+ why:'Безопасность дороже груза: авария стоит $10 000+, плюс рост страховки. Остановись и предупреди брокера: окно обычно продлевают.'},
+{id:'cash',w:4,ctx:function(){return G.cash<2500&&arTotal()>3000?{}:null;},
+ title:'⛽ Топливная карта не проходит',txt:function(){return 'На счёте только <b>'+money(G.cash)+'</b>, а брокеры должны тебе <b>'+money(arTotal())+'</b>. Кассовый разрыв.';},
+ ch:[{l:'🏦 Продать счета фактору (−3%)',good:1,run:function(){var s=0;G.ar=G.ar.filter(function(a){if(!a.lost){s+=a.amt;return false;}return true;});earn(s*.97,'Факторинг: продажа счетов');exp('fees',s*.03);return 'Получил '+money(s*.97)+' сразу. Кассовый разрыв закрыт.';}},
+ {l:'💳 Взять кредитную линию $5 000',good:null,run:function(){G.loan+=5000;earn(5000,'Кредитная линия');return 'Деньги есть, но проценты 0,3% в неделю.';}},
+ {l:'⏳ Задержать выплату водителям',good:0,run:function(){G.drivers.forEach(function(d){if(!d.oo)d.happy=Math.max(0,d.happy-15);});return 'Водители злы. Скоро начнут увольняться.';}}],
+ why:'Кассовый разрыв — главная причина банкротства перевозчиков. Фактор, Quick pay и резерв на 2–3 недели расходов — стандартные решения.'},
+{id:'dbl',w:2,ctx:function(){return pickTr(function(t){var p=phOf(t);return p&&p.k==='dh'&&!t.job.load.amz;});},
+ title:'⚠ Кто-то заявляет на твой груз',txt:function(t){return 'Диспетчер другого перевозчика пишет: «Этот груз ('+CITIES[t.job.load.from].a+'→'+CITIES[t.job.load.to].a+') мой, брокер подтвердил мне». Похоже на double brokering.';},
+ ch:[{l:'📞 Запросить у брокера rate con и BOL',good:1,run:function(t){if(Math.random()<.35){earn(150,'TONU: груз отменён');failJob(t,t.job,'crash');return 'Брокер продал груз дважды. Отменил твой, но заплатил TONU $150. Ты потерял только время.';}return 'Брокер подтвердил: груз твой. Второй перевозчик — мошенник.';}},
+ {l:'🚛 Ехать на погрузку и разбираться там',good:0,run:function(t){if(Math.random()<.5){spend('other',300,'Холостой рейс: груз был продан дважды');failJob(t,t.job,'crash');mk('fraud',300,'');return 'Приехали, а груз уже забрали. Потеряли $300 на пустой рейс.';}return 'Повезло: груз был твой.';}}],
+ why:'При конфликте по грузу сразу запрашивай подтверждение у брокера: rate confirmation и BOL. Не едь вслепую.'},
+{id:'ins',w:1,ctx:function(){return G.trucks.some(function(t){return t.own==='owned';})&&G.t>30*1440?{}:null;},
+ title:'🛡 Страховка дорожает',txt:function(){return 'Страховая повышает цену на 12%. Знакомый предлагает «самую дешёвую» страховку без лишних вопросов.';},
+ ch:[{l:'📋 Запросить 3 котировки',good:1,run:function(){G.insMul=Math.max(1,G.insMul-.04);return 'Нашёл вариант чуть дешевле, покрытие сохранилось.';}},
+ {l:'✅ Согласиться на +12%',good:null,run:function(){G.insMul+=.12;return 'Страховка подорожала, но покрытие надёжное.';}},
+ {l:'🤑 Взять самую дешёвую, не читая полис',good:0,run:function(){G.insMul=Math.max(.7,G.insMul-.2);G.noCover=true;return 'Сэкономил сейчас, но в полисе исключения. Первая авария обойдётся в $12 000 из своего кармана.';}}],
+ why:'Страховку выбирают по покрытию, не по цене. Дешёвый полис с исключениями — бомба замедленного действия.'}];
+function scenTick(){var hrs=(G.t-G.lastScn)/60;if(hrs<14)return;var p=G.staff.disp.length?.012:.025;
+ var firstHaul=G.stats.del===0&&G.t>20*60&&Math.random()<.2;if(Math.random()>p&&!firstHaul)return;
+ var opts=[];SCN.forEach(function(s){var c=s.ctx();if(c){for(var i=0;i<s.w;i++)opts.push({s:s,c:c});}});if(!opts.length)return;
+ var o=pick(opts),s=o.s,c=o.c;G.lastScn=G.t;
+ addEv({title:s.title,html:'<p>'+s.txt(c)+'</p>',btns:s.ch.map(function(ch){return {l:ch.l,f:function(){var r;try{r=ch.run(c);}catch(e){console.error('scn '+s.id+': '+e.message);r='Событие завершено.';}
+  if(ch.good===1)G.skill.good++;else if(ch.good===0)G.skill.bad++;
+  var tag=ch.good===1?'<div class="tip">✅ Верное решение.</div>':ch.good===0?'<div class="dang">❌ Это ошибка.</div>':'<div class="warn">➖ Нейтрально: есть решение лучше.</div>';
+  addEv({title:'Итог',html:'<p>'+r+'</p>'+tag+'<div class="tip"><b>Как делают профи:</b> '+s.why+'</div>'});}};})});}
+// ---------- UI ----------
+var MS=[0,800,260,70],timer=null;
+function setSpeed(s){UI.spd=s;if(timer){clearInterval(timer);timer=null;}if(s>0)timer=setInterval(loop,MS[s]);document.querySelectorAll('#spd button').forEach(function(b){b.classList.toggle('on',+b.dataset.s===s);});}
+function loop(){if(UI.modalOpen)return;tick();pumpEv();render();}
+function tpos(t){var j=t.job;if(j&&!t.down){var ph=j.ph[j.i];if(ph&&(ph.k==='dh'||ph.k==='haul')){var f=Math.max(0,Math.min(1,(G.t-ph.s)/Math.max(1,ph.e-ph.s))),a=CITIES[ph.a],b=CITIES[ph.b];
+  return {x:mx(a.lon+(b.lon-a.lon)*f),y:my(a.lat+(b.lat-a.lat)*f),mv:1,ph:ph.k};}}
+ var c=CITIES[t.city];return {x:mx(c.lon),y:my(c.lat),mv:0};}
+function status(t){if(t.down)return ['🛠 В ремонте до '+fmtT(t.down.until),'rd'];var j=t.job;if(!j)return [t.dr?('⏸ Простой в '+CITIES[t.city].a+(t.idle>=2?' · '+t.idle+' ч':'')):'⚠ Нет водителя',t.dr?'ac':'rd'];
+ var ph=j.ph[j.i],L=j.load,rt=L.mi?'':'';var nm={dh:'🚛 Едет за грузом',wait:'⏳ Ждёт погрузку',load:'📥 Погрузка',haul:'🚛 Везёт груз',unl:'📤 Выгрузка',rest:'😴 Рестарт 34ч'}[ph.k];
+ return [nm+' → '+CITIES[(ph.k==='dh'?L.from:L.to)].a+' · ETA '+fmtT(ph.k==='unl'?ph.e:j.ph[j.ph.length-2].e),'gr'];}
+function roleTitle(){var own=G.trucks.some(function(t){return t.own==='owned';});if(G.staff.disp.length||G.trucks.length>=10)return 'Operations Manager';return own?'Владелец':'Диспетчер';}
+function render(){
+ if(UI.touch)return;
+ $('#co').innerHTML='MC Company <span class="mu sm">· '+roleTitle()+'</span>';$('#cash').innerHTML='<span class="'+(G.cash<0?'rd':'')+'">'+money(G.cash)+'</span>';$('#clock').textContent=fmtT(G.t);
+ var v=$('#view'),st=v.scrollTop,html=({map:rMap,loads:rLoads,fleet:rFleet,people:rPeople,ware:rWare,money:rMoney})[UI.tab]();
+ if(html!==UI.last){v.innerHTML=html;v.scrollTop=st;UI.last=html;}
+ document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===UI.tab);});
+ if(UI.mfn&&UI.modalOpen&&!UI.mstatic){var h=UI.mfn(),mb=$('#mb');if(h!==UI.mlast){var s2=mb.scrollTop;mb.innerHTML=h;mb.scrollTop=s2;UI.mlast=h;}}}
+function openModal(fn,stat,lock){UI.lock=!!lock;UI.mfn=fn;UI.mstatic=!!stat;UI.modalOpen=true;UI.mlast=fn();$('#mb').innerHTML=UI.mlast;$('#modal').classList.add('on');$('#mb').scrollTop=0;}
+function closeModal(){UI.modalOpen=false;UI.mfn=null;$('#modal').classList.remove('on');pumpEv();if(!UI.modalOpen&&UI.resumeSpd){setSpeed(UI.resumeSpd);UI.resumeSpd=0;}render();}
+function pumpEv(){if(UI.modalOpen||!UI.evq.length)return;var e=UI.evq.shift();if(UI.spd>0){UI.resumeSpd=UI.spd;setSpeed(0);}UI.ev=e;
+ openModal(function(){return '<h3>'+e.title+'</h3>'+e.html+'<div class="btns">'+(e.btns?e.btns.map(function(b,i){return '<button class="btn pri" data-a="evb" data-i="'+i+'">'+b.l+'</button>';}).join(''):'<button class="btn pri" data-a="close">Продолжить</button>')+'</div>';},true,!!e.btns);}
+function bar(p,cls){return '<div class="bar '+(cls||'')+'"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div>';}
+function stars(n){return '★★★★'.slice(0,n)+'☆☆☆☆'.slice(0,4-n);}
+// MAP
+function rMap(){
+ var s='<svg viewBox="0 0 1000 540" style="width:100%;background:#0b141f;border-radius:14px;border:1px solid #22314a"><polygon points="'+US.map(function(p){return mx(p[0]).toFixed(0)+','+my(p[1]).toFixed(0);}).join(' ')+'" fill="#18283d" stroke="#2e4668" stroke-width="2"/>';
+ G.trucks.forEach(function(t){var j=t.job;if(j&&!t.down){var ph=j.ph[j.i];if(ph&&(ph.k==='dh'||ph.k==='haul')){var a=CITIES[ph.a],b=CITIES[ph.b];s+='<line x1="'+mx(a.lon)+'" y1="'+my(a.lat)+'" x2="'+mx(b.lon)+'" y2="'+my(b.lat)+'" stroke="'+(ph.k==='haul'?'#3ddc84':'#ffb21f')+'" stroke-width="3" stroke-dasharray="'+(ph.k==='haul'?'0':'8 6')+'" opacity=".6"/>';}}});
+ var cnt={};G.board.forEach(function(L){cnt[L.from]=(cnt[L.from]||0)+1;});
+ CITIES.forEach(function(c,i){var x=mx(c.lon),y=my(c.lat);s+=(c.fc?'<rect x="'+(x-6)+'" y="'+(y-6)+'" width="12" height="12" fill="#ff9900" rx="2"/>':'<circle cx="'+x+'" cy="'+y+'" r="6" fill="#4aa3ff"/>')+(i===0?'<circle cx="'+x+'" cy="'+y+'" r="12" fill="none" stroke="#ffb21f" stroke-width="3"/>':'')+'<text x="'+x+'" y="'+(y-12)+'" fill="#9fb4d1" font-size="17" text-anchor="middle">'+c.a+'</text>'+(cnt[i]?'<text x="'+(x+14)+'" y="'+(y+6)+'" fill="#ffd27a" font-size="16" font-weight="700">'+cnt[i]+'</text>':'');});
+ G.trucks.forEach(function(t){var p=tpos(t),col=t.down?'#ff5a5f':t.job?'#3ddc84':'#ffb21f';s+='<g data-a="truck" data-id="'+t.id+'" style="cursor:pointer"><circle cx="'+p.x+'" cy="'+(p.y+(p.mv?0:14))+'" r="13" fill="'+col+'" stroke="#0b141f" stroke-width="3"/><text x="'+p.x+'" y="'+(p.y+(p.mv?5:19))+'" fill="#0b141f" font-size="13" font-weight="800" text-anchor="middle">'+(t.unit%100||'?')+'</text></g>';});
+ s+='</svg>';
+ var mline='<div class="card" style="padding:8px 11px"><div class="row sm"><span>📊 Рынок ставок</span><span>'+marketLine()+'</span></div>'+(G.mev?'<div class="sm ac" style="margin-top:3px">📈 '+G.mev.n+': ×'+G.mev.mult+' до '+fmtT(G.mev.until)+'</div>':'')+'<div class="sm mu" style="margin-top:3px">Сейчас '+MN[D(G.t).getUTCMonth()]+': '+(seasonMul('van',G.t)>=1.1?'высокий сезон, ставки растут':seasonMul('van',G.t)<=.92?'низкий сезон, ставки слабые, береги кассу':'обычный рынок')+'</div></div>';var act=0,idle=0;G.trucks.forEach(function(t){if(t.job)act++;else if(!t.down&&t.dr)idle++;});
+ var h=s+mline+'<div class="row sm mu" style="margin:6px 2px"><span>🟧 склад Amazon · 🔵 город · 🟡 простой · 🟢 в рейсе</span></div>';
+ h+='<div class="card"><div class="row"><div class="col"><span class="big">'+G.trucks.length+' тягач'+(G.trucks.length===1?'':'ей')+'</span><span class="mu sm">в рейсе '+act+' · простаивают '+idle+(idle?' — <span class="ac">найди им груз!</span>':'')+'</span></div><button class="btn pri" data-a="tab" data-t="loads">Биржа грузов ›</button></div></div>';
+ var nxt=null;GOALS.forEach(function(g){if(!G.goals[g[0]]&&!nxt)nxt=g;});
+h+=coachCard();
+ if(nxt){var done=Object.keys(G.goals).length;h+='<div class="card"><div class="row sm"><span>🎯 Цель: <b>'+nxt[1]+'</b></span><span class="mu">'+done+'/'+GOALS.length+'</span></div>'+bar(done/GOALS.length*100,'ylb')+'</div>';}
+ if(G.tutorial&&G.stats.del===0)h+='<div class="tip">Начни так: открой <b>📦 Грузы</b> → выбери груз с хорошей ставкой за милю (RPM) → назначь тягач. Для клиентов (owner-operators) ты зарабатываешь комиссию: у каждого свой процент (см. вкладку «Флот»).</div>';
+ h+='<div class="h">Журнал</div><div class="card">'+G.log.slice(0,8).map(function(l){return '<div class="logline"><span class="mu">'+fmtT(l.t)+'</span> '+l.s+'</div>';}).join('')+'</div>';
+ return h;}
+var TIPS=['RPM — главное число. Считай ставку на ВСЕ мили, включая порожний пробег.','Не бери груз в «мёртвый» город: оттуда трудно найти обратный груз.','Quick pay стоит 2–4%, но спасает cash flow.','Проверяй брокера до погрузки, а не после неоплаты.','Груз с запасом по времени 4+ часа даёт спокойствие и без штрафов.','Бронируй следующий груз заранее, пока тягач ещё в рейсе.','Состояние тягача ниже 35% — риск поломки растёт. Поставь на сервис.','Откладывай 22% прибыли на налоги.'];
+function coachCard(){var idle=G.trucks.filter(function(t){return !t.job&&!t.next&&!t.down&&t.dr;}),a;
+ if(G.cash<1500)a=['dang','Денег мало ('+money(G.cash)+'). Бери Quick pay и включи факторинг во вкладке «Деньги».'];
+ else if(G.tax.due>0)a=['warn','Налоги к оплате: '+money(G.tax.due)+' до '+fmtT(G.tax.dueT)+'. Платить — вкладка «Деньги».'];
+ else if(idle.length)a=['warn',idle.length+' тягач(а) простаивают. Каждый час простоя — потерянные деньги. Открой «Грузы».'];
+ else if(G.trucks.some(function(t){return t.own==='owned'&&t.cond<35&&!t.job;}))a=['warn','Есть тягач с состоянием ниже 35%. Поставь на сервис.'];
+ else if(G.trucks.some(function(t){return t.own==='owned'&&!t.dr;}))a=['warn','У тягача нет водителя. Найми во вкладке «Люди».'];
+ else a=['tip',TIPS[Math.floor(G.t/1440)%TIPS.length]];
+ return '<div class="'+a[0]+'" style="margin:0 0 9px"><b>🎓 Наставник:</b> '+a[1]+'</div>';}
+// LOADS
+function bestFor(L){var best=null;G.trucks.forEach(function(t){var e=est(L,t);if(e.ok&&(!best||(t.own==='client'?e.rpmAll>best.e.rpmAll:e.profit>best.e.profit)))best={t:t,e:e};});return best;}
+function rLoads(){
+ var arr=G.board.map(function(L){return {L:L,b:bestFor(L)};});
+ if(UI.filt==='fit')arr=arr.filter(function(x){return x.b;});else if(UI.filt==='amz')arr=arr.filter(function(x){return x.L.amz&&!x.L.ctr;});else if(UI.filt==='ctr')arr=arr.filter(function(x){return x.L.ctr;});
+ arr.sort(function(a,b){if(UI.sort==='rpm')return b.L.rate/b.L.mi-a.L.rate/a.L.mi;if(UI.sort==='near')return a.L.pu-b.L.pu;return (b.b?b.b.e.profit:-9e9)-(a.b?a.b.e.profit:-9e9);});
+ var h='<div class="sm mu" style="margin:0 2px 6px">📊 '+marketLine()+(G.mev?' · <span class="ac">'+G.mev.n+' ×'+G.mev.mult+'</span>':'')+'</div><div class="chips">'+[['fit','Подходят парку'],['all','Все'],['amz','Amazon Relay'],['ctr','Контракты']].map(function(c){return '<button class="chip '+(UI.filt===c[0]?'on':'')+'" data-a="filt" data-v="'+c[0]+'">'+c[1]+'</button>';}).join('')+'</div>';
+ h+='<div class="chips">'+[['profit','По прибыли'],['rpm','По ставке $/миля'],['near','По времени']].map(function(c){return '<button class="chip '+(UI.sort===c[0]?'on':'')+'" data-a="sort" data-v="'+c[0]+'">'+c[1]+'</button>';}).join('')+'</div>';
+ if(!arr.length)h+='<div class="card mu">Пока нет подходящих грузов. Новые появляются каждый час.</div>';
+ arr.slice(0,40).forEach(function(x){var L=x.L,rpm=L.rate/L.mi,col=rpm>=2.6?'gr':rpm>=2.1?'ac':'rd';
+  h+='<div class="card tap" data-a="load" data-id="'+L.id+'"><div class="row"><b>'+CITIES[L.from].a+' → '+CITIES[L.to].a+'</b><span class="big">'+money(L.rate)+'</span></div>'+
+  '<div class="row sm" style="margin-top:3px"><span>'+(L.amz?'<span class="badge amz">'+(L.ctr?'КОНТРАКТ':'AMAZON')+'</span>':'<span class="badge '+(G.known[L.br]?L.cr:'')+'">'+(G.known[L.br]?L.cr:'?')+'</span>')+'<span class="badge">'+EQN[L.eq]+'</span>'+L.mi+' ми · '+Math.round(L.wt/1000)+'k lb</span><span class="'+col+'">$'+rpm.toFixed(2)+'/ми</span></div>'+
+  '<div class="row sm mu" style="margin-top:3px"><span>'+CITIES[L.from].n+' → '+CITIES[L.to].n+'</span></div><div class="row sm mu"><span>Погрузка: '+fmtT(L.pu)+'</span><span>'+(L.amz?'Amazon':L.br)+'</span></div>'+
+  (x.b?'<div class="sm" style="margin-top:4px">Лучший: <b>'+x.b.t.unit+'</b> · '+(x.b.t.own==='client'?'комиссия ':'прибыль ')+'<b class="'+(x.b.e.profit>=0?'gr':'rd')+'">'+money(x.b.e.profit)+'</b> · пустой '+x.b.e.dh+' ми</div>':'<div class="sm mu" style="margin-top:4px">Нет свободного подходящего тягача</div>')+'</div>';});
+ return h;}
+function loadModal(id){var L=ld(id);if(!L)return '<h3>Груз уже ушёл</h3><div class="btns"><button class="btn" data-a="close">Закрыть</button></div>';
+ var h='<h3>'+CITIES[L.from].n+' → '+CITIES[L.to].n+'</h3><div class="row"><span>'+(L.amz?'<span class="badge amz">'+(L.ctr?'КОНТРАКТ':'AMAZON')+'</span>':'<span class="badge '+(G.known[L.br]?L.cr:'')+'">'+L.br+' · '+(G.known[L.br]?L.cr:'не проверен')+'</span>')+'<span class="badge">'+EQN[L.eq]+'</span></span><span class="big">'+money(L.rate)+'</span></div>';
+ h+='<table style="margin-top:6px"><tr><td>Расстояние</td><td>'+L.mi+' ми</td></tr><tr><td>Ставка</td><td>$'+(L.rate/L.mi).toFixed(2)+' / ми</td></tr><tr><td>Вес</td><td>'+L.wt.toLocaleString('ru')+' lb</td></tr><tr><td>Погрузка</td><td>'+fmtT(L.pu)+'</td></tr><tr><td>Доставить до</td><td>'+fmtT(L.dl)+'</td></tr><tr><td>Оплата</td><td>'+(L.amz?'раз в неделю (~9 дн.)':UI.terms==='quick'?'Quick pay: 2 дня, −'+(L.fee*100).toFixed(1)+'%':'Обычная: 30 дней (Net 30)')+'</td></tr></table>';
+ if(!L.amz&&!G.known[L.br])h+='<div class="btns"><button class="btn sm" data-a="vet" data-b="'+L.br+'">🔎 Проверить брокера · $15</button></div>';else if(!L.amz)h+='<div class="'+(L.cr==='A'?'tip':L.cr==='B'?'warn':'dang')+'">'+VET[L.cr]+'</div>';
+ if(!L.amz)h+='<div class="chips" style="margin-top:8px"><button class="chip '+(UI.terms==='quick'?'on':'')+'" data-a="terms" data-v="quick">Quick pay</button><button class="chip '+(UI.terms==='std'?'on':'')+'" data-a="terms" data-v="std">Net 30'+(G.factor?' + factoring':'')+'</button></div>';
+ if(!L.nego&&!L.amz)h+='<div class="btns"><button class="btn sm" data-a="nego" data-id="'+id+'">🤝 Поторговаться (+8%)</button></div>';
+ h+='<div class="h">Назначить тягач</div>';var any=false;
+ G.trucks.forEach(function(t){var e=est(L,t),f=free(t);any=true;
+  h+='<div class="card" style="background:var(--card2)"><div class="row"><b>'+t.unit+'</b><span class="sm mu">'+EQN[t.eq]+' · '+(t.dr?dv(t.dr).name:'без водителя')+'</span></div>';
+  if(!e.ok){h+='<div class="sm rd">'+e.why+'</div></div>';return;}
+  var pickLate=e.P.arr>L.pu;var slack=Math.round((L.dl-e.P.hEnd)/60);
+  h+='<div class="sm">Из '+CITIES[f.c].a+(t.job?' (после текущего рейса)':'')+' · порожний пробег <b class="'+(e.dh>150?'rd':'')+'">'+e.dh+' ми</b>'+(e.P.rs?' · <span class="ac">рестарт 34ч</span>':'')+'</div>';
+  h+='<div class="sm">Запас по времени: <b class="'+(slack<2?'rd':'gr')+'">'+slack+' ч</b> · доставка ~'+fmtT(e.P.hEnd)+'</div>';
+  if(t.own==='client')h+='<div class="sm">Твоя комиссия: <b class="gr">'+money(e.profit)+'</b> · клиент заработает ~<b class="'+(e.clientNet/e.tot>.3?'gr':'rd')+'">$'+(e.clientNet/e.tot).toFixed(2)+'/ми</b></div>';
+  else h+='<div class="sm">Расходы: топливо '+money(e.fuel)+' · водитель '+money(e.wage)+' · сервис '+money(e.maint)+(e.tolls?' · толлы '+money(e.tolls):'')+(e.fee?' · комиссия '+money(e.fee):'')+'<br>Прибыль: <b class="'+(e.profit>=0?'gr':'rd')+'">'+money(e.profit)+'</b></div>';
+  advice(L,t,e).forEach(function(a){h+='<div class="'+a[0]+'" style="margin:5px 0;padding:5px 8px;font-size:12px">'+a[1]+'</div>';});
+  h+='<div class="btns"><button class="btn pri sm" data-a="assign" data-id="'+id+'" data-t="'+t.id+'">'+(e.profit<0?'Всё равно назначить':'Назначить')+'</button></div></div>';});
+ h+='<div class="btns"><button class="btn" data-a="close">Закрыть</button></div>';return h;}
+// FLEET
+function rFleet(){var h='<div class="h">Твои тягачи</div>';
+ G.trucks.forEach(function(t){var s=status(t),dr=t.dr?dv(t.dr):null;
+  h+='<div class="card tap" data-a="truckm" data-id="'+t.id+'"><div class="row"><b>'+t.unit+' · '+t.yr+' '+EQN[t.eq]+'</b><span class="badge '+(t.own==='client'?'':'amz')+'">'+(t.own==='client'?'Клиент':'Свой')+'</span></div>'+
+  '<div class="sm '+s[1]+'" style="margin:3px 0">'+s[0]+'</div><div class="row sm mu"><span>'+(dr?dr.name+(dr.oo?' (owner)':''):'—')+'</span><span>Состояние '+Math.round(t.cond)+'%</span></div>'+bar(t.cond,t.cond<35?'rdb':t.cond<60?'ylb':'')+'</div>';});
+ if(!G.trucks.length)h+='<div class="card mu">Парк пуст. Привлеки клиентов или купи тягач.</div>';
+ h+='<div class="h">Новые клиенты · owner-operators</div><div class="sm mu" style="margin:0 2px 6px">Они приезжают со своим тягачом. Ты ищешь им грузы и берёшь комиссию. Чем лучше им платят, тем они лояльнее.</div>';
+ G.candOO.forEach(function(c,i){h+='<div class="card"><div class="row"><b>'+c.d.name+'</b><span class="badge">'+EQN[c.eq]+' '+c.yr+'</span></div><div class="row sm mu"><span>'+SKIN[c.d.skill-1][0]+' · '+SKIN[c.d.skill-1][1]+'</span><span>Комиссия '+(c.ask*100)+'%</span></div><div class="btns"><button class="btn sm pri" data-a="signoo" data-i="'+i+'">Подписать на '+Math.round(c.ask*100)+'%</button>'+(c.ask<.12&&!c.tried?'<button class="btn sm" data-a="nego2" data-i="'+i+'">Попросить +1%</button>':'')+'</div></div>';});
+ h+='<div class="h">Купить тягач</div><div class="sm mu" style="margin:0 2px 6px">Взнос 20%, остальное — кредит на 2 года (платёж каждую неделю). Нужен водитель.</div>';
+ G.market.forEach(function(m,i){var down=Math.round(m.price*.2),note=Math.round(m.price*.8*1.12/104);h+='<div class="card"><div class="row"><b>'+m.yr+' '+EQN[m.eq]+'</b><span class="big">'+money(m.price)+'</span></div><div class="row sm mu"><span>Пробег '+Math.round(m.mi/1000)+'k ми · состояние '+m.cond+'%</span></div><div class="row sm"><span>Взнос <b>'+money(down)+'</b></span><span>Платёж <b>'+money(note)+'</b>/нед</span></div><div class="btns"><button class="btn sm pri" data-a="buy" data-i="'+i+'" '+(G.cash<down?'disabled':'')+'>Купить</button></div></div>';});
+ return h;}
+function truckModal(id){var t=tr(id);if(!t)return '<h3>Нет такого</h3>';var s=status(t),dr=t.dr?dv(t.dr):null;
+ var h='<h3>'+t.unit+' · '+t.yr+' '+EQN[t.eq]+'</h3><div class="sm '+s[1]+'">'+s[0]+'</div><table style="margin-top:8px"><tr><td>Водитель</td><td>'+(dr?dr.name+' '+stars(dr.skill):'нет')+'</td></tr><tr><td>Состояние</td><td>'+Math.round(t.cond)+'%</td></tr><tr><td>Пробег</td><td>'+Math.round(t.mi/1000)+'k ми</td></tr>';
+ if(dr&&!dr.oo)h+='<tr><td>Зарплата</td><td>$'+dr.wage.toFixed(2)+'/ми</td></tr><tr><td>Настроение</td><td>'+Math.round(dr.happy)+'%</td></tr>';
+ if(dr)h+='<tr><td>Часы (цикл 70/8)</td><td>'+h1(cyc(dr,G.t))+' из 70</td></tr>';
+ if(t.own==='client')h+='<tr><td>Комиссия</td><td>'+Math.round(t.fee*100)+'%</td></tr><tr><td>Лояльность клиента</td><td class="'+(t.happy<35?'rd':'')+'">'+Math.round(t.happy)+'%</td></tr>';
+ else h+='<tr><td>Рыночная цена</td><td>'+money(truckValue(t))+'</td></tr><tr><td>Остаток кредита</td><td>'+money(t.bal)+'</td></tr>';
+ h+='</table><div class="btns">';
+ if(!t.job&&!t.next&&!t.down&&t.own==='owned')h+='<button class="btn sm" data-a="service" data-id="'+id+'">🔧 Сервис $650 (+40%)</button>';
+ if(t.own==='owned'&&!t.job&&!t.next)h+='<button class="btn sm red" data-a="sell" data-id="'+id+'">Продать '+money(truckValue(t)-t.bal)+'</button>';
+ if(t.own==='client'&&!t.job&&!t.next)h+='<button class="btn sm red" data-a="drop" data-id="'+id+'">Расстаться</button>';
+ if(t.own==='owned'&&!t.dr){var fr=G.drivers.filter(function(d){return !d.oo&&!d.truck;});fr.forEach(function(d){h+='<button class="btn sm pri" data-a="setdrv" data-id="'+id+'" data-d="'+d.id+'">Посадить '+d.name+'</button>';});if(!fr.length)h+='<span class="sm mu">Сначала найми водителя (вкладка «Люди»)</span>';}
+ h+='<button class="btn sm" data-a="close">Закрыть</button></div>';return h;}
+// PEOPLE
+function rPeople(){var h='<div class="h">Водители компании</div>';var emp=G.drivers.filter(function(d){return !d.oo;});
+ if(!emp.length)h+='<div class="card mu">Нет наёмных водителей. Они понадобятся для своих тягачей.</div>';
+ emp.forEach(function(d){var t=d.truck?tr(d.truck):null;h+='<div class="card"><div class="row"><b>'+d.name+'</b><span class="ac">'+stars(d.skill)+'</span></div><div class="row sm mu"><span>'+(t?t.unit:'без тягача')+' · $'+d.wage.toFixed(2)+'/ми</span><span>Настроение '+Math.round(d.happy)+'%</span></div>'+bar(d.happy,d.happy<35?'rdb':'')+'<div class="btns"><button class="btn sm" data-a="raise" data-id="'+d.id+'">+5¢/ми</button><button class="btn sm red" data-a="fire" data-id="'+d.id+'">Уволить</button></div></div>';});
+ h+='<div class="h">Кандидаты в водители</div><div class="sm mu" style="margin:0 2px 6px">Найм $'+DRV_COST+'. Проверка MVR/PSP ($40) показывает историю аварий.</div>';
+ G.candDrv.forEach(function(d,i){h+='<div class="card"><div class="row"><b>'+d.name+'</b><span class="ac">'+stars(d.skill)+'</span></div><div class="row sm mu"><span>'+SKIN[d.skill-1][1]+' · хочет $'+d.wage.toFixed(2)+'/ми</span><span>'+(d.checked?(d.risk?'<span class="rd">'+d.risk+' ДТП в истории</span>':'<span class="gr">чистая история</span>'):'история не проверена')+'</span></div><div class="btns">'+(d.checked?'':'<button class="btn sm" data-a="check" data-i="'+i+'">Проверить $40</button>')+'<button class="btn sm pri" data-a="hire" data-i="'+i+'">Нанять</button></div></div>';});
+ h+='<div class="h">Офис</div>';
+ G.staff.disp.forEach(function(d,i){h+='<div class="card"><div class="row"><b>'+d.name+'</b><span class="badge">'+(d.lvl===2?'Senior':'Junior')+'</span></div><div class="row sm mu"><span>Ведёт до '+d.cap+' тягачей · качество '+Math.round(d.q*100)+'%</span><span>'+money(d.pay)+'/нед</span></div><div class="sm">Назначил грузов: <b>'+(d.booked||0)+'</b></div><div class="btns"><button class="btn sm red" data-a="fired" data-i="'+i+'">Уволить</button></div></div>';});
+ h+='<div class="card"><div class="row"><b>Junior-диспетчер</b><span>$650/нед</span></div><div class="sm mu">До 4 тягачей. Берёт хорошие грузы, но иногда ошибается и берёт рискованных брокеров.</div><div class="btns"><button class="btn sm pri" data-a="hired" data-l="1">Нанять</button></div></div>';
+ h+='<div class="card"><div class="row"><b>Senior-диспетчер</b><span>$1 050/нед</span></div><div class="sm mu">До 10 тягачей. Почти всегда выбирает лучшее, избегает брокеров C.</div><div class="btns"><button class="btn sm pri" data-a="hired" data-l="2">Нанять</button></div></div>';
+ h+='<div class="card"><div class="row"><b>Бухгалтер</b><span>$260/нед</span></div><div class="sm mu">'+(G.staff.acct?'<span class="gr">Нанят.</span> ':'')+'Платит налоги и IFTA вовремя, без штрафов.</div>'+(G.staff.acct?'':'<div class="btns"><button class="btn sm pri" data-a="acct">Нанять</button></div>')+'</div>';
+ return h;}
+// WAREHOUSES
+function rWare(){var h='<div class="h">Контракты со складами Amazon</div><div class="sm mu" style="margin:0 2px 6px">Постоянные рейсы по фиксированной ставке: каждую неделю груз появляется сам. Нужен рейтинг Amazon: сейчас <b class="'+(G.score.amz>=88?'gr':'rd')+'">'+Math.round(G.score.amz)+'</b>.</div>';
+ G.contracts.forEach(function(c){h+='<div class="card"><div class="row"><b>'+CITIES[c.from].fc+' → '+CITIES[c.to].fc+'</b><span class="badge ctr">АКТИВЕН</span></div><div class="row sm mu"><span>'+CITIES[c.from].n+' → '+CITIES[c.to].n+' · '+c.mi+' ми</span><span>'+c.per+' рейсов/нед · $'+c.rpm.toFixed(2)+'/ми</span></div><div class="btns"><button class="btn sm red" data-a="endctr" data-id="'+c.id+'">Расторгнуть</button></div></div>';});
+ G.ctrOffers.forEach(function(c){var ok=G.score.amz>=c.min;h+='<div class="card"><div class="row"><b>'+CITIES[c.from].fc+' → '+CITIES[c.to].fc+'</b><span class="mu sm">нужен рейтинг '+c.min+'</span></div><div class="row sm mu"><span>'+CITIES[c.from].n+' → '+CITIES[c.to].n+' · '+c.mi+' ми</span><span>'+c.per+'/нед · $'+c.rpm.toFixed(2)+'/ми</span></div><div class="sm">≈ '+money(c.per*c.mi*c.rpm)+' в неделю. Пропуск груза: штраф $200.</div><div class="btns"><button class="btn sm pri" data-a="ctr" data-id="'+c.id+'" '+(ok&&G.contracts.length<3?'':'disabled')+'>'+(ok?'Подписать':'Рейтинг мал')+'</button></div></div>';});
+ h+='<div class="h">Свой терминал-склад</div><div class="card"><div class="sm mu">Арендуешь склад рядом с хабом в Лас-Вегасе. Сдаёшь паллеты в хранение — это пассивный доход, плюс парковка своих тягачей дешевле.</div>';
+ if(G.terminal){h+='<table style="margin-top:6px"><tr><td>Уровень</td><td>'+G.terminal+'</td></tr><tr><td>Вместимость</td><td>'+G.terminal*400+' паллет</td></tr><tr><td>Заполнение</td><td>'+Math.round(G.fill*100)+'%</td></tr><tr><td>Доход/нед</td><td class="gr">≈'+money(G.terminal*400*5*G.fill)+'</td></tr><tr><td>Аренда/нед</td><td class="rd">'+money(G.terminal*520)+'</td></tr></table>';}
+ var cost=G.terminal===0?12000:G.terminal===1?30000:G.terminal===2?60000:0;
+ if(cost)h+='<div class="btns"><button class="btn pri sm" data-a="term" '+(G.cash<cost?'disabled':'')+'>'+(G.terminal?'Расширить':'Построить')+' · '+money(cost)+'</button></div>';else h+='<div class="sm gr" style="margin-top:6px">Максимальный уровень</div>';
+ h+='</div><div class="tip">Заполнение терминала растёт, если ты доставляешь вовремя (&gt;85%). Склады любят надёжных перевозчиков.</div>';return h;}
+// MONEY
+function rMoney(){var ar=arTotal(),nw=netWorth();
+ var h='<div class="card"><div class="row"><span class="mu">Деньги на счёте</span><span class="big '+(G.cash<0?'rd':'')+'">'+money(G.cash)+'</span></div><div class="row"><span class="mu">Ждём от брокеров</span><span>'+money(ar)+'</span></div><div class="row"><span class="mu">Зарплата к выплате (Пт)</span><span>'+money(G.payable)+'</span></div>'+(G.loan?'<div class="row"><span class="mu">Кредит</span><span class="rd">'+money(G.loan)+'</span></div>':'')+'<div class="row" style="margin-top:4px"><b>Капитал</b><b class="ac">'+money(nw)+'</b></div></div>';
+ var w=G.weeks;if(w.length){var mx2=Math.max.apply(null,w.map(function(x){return Math.abs(x.profit);}).concat([500]));h+='<div class="h">Прибыль по неделям</div><div class="card"><div style="display:flex;align-items:flex-end;gap:4px;height:80px">'+w.map(function(x){var ht=Math.max(3,Math.abs(x.profit)/mx2*70);return '<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:9px;color:var(--mu)"><div style="width:100%;height:'+ht+'px;background:'+(x.profit>=0?'var(--gr)':'var(--rd)')+';border-radius:3px"></div></div>';}).join('')+'</div><div class="row sm mu" style="margin-top:4px"><span>последняя: <b class="'+(w[w.length-1].profit>=0?'gr':'rd')+'">'+money(w[w.length-1].profit)+'</b></span><span>всего недель: '+w.length+'</span></div></div>';
+  var l=w[w.length-1],mi=l.lmi+l.dmi;if(mi)h+='<div class="card"><div class="h" style="margin-top:0">KPI прошлой недели</div><table><tr><td>Порожний пробег (deadhead)</td><td>'+Math.round(l.dmi/mi*100)+'%</td></tr><tr><td>Выручка на милю</td><td>$'+(l.rev/mi).toFixed(2)+'</td></tr><tr><td>Расходы на милю</td><td>$'+(l.cost/mi).toFixed(2)+'</td></tr><tr><td>Вовремя</td><td>'+(l.loads?Math.round(l.ot/l.loads*100):0)+'%</td></tr></table></div>';}
+ var sk=G.skill,tot=sk.good+sk.bad;h+='<div class="h">🎓 Наставник</div><div class="card"><div class="row"><span>Верных решений в ситуациях</span><b>'+sk.good+' / '+tot+'</b></div>'+Object.keys(G.mk||{}).filter(function(k){return MKT[k];}).sort(function(a,b){return G.mk[b].c-G.mk[a].c;}).slice(0,4).map(function(k){return '<div class="row sm logline"><span>'+MKT[k][0]+' ×'+G.mk[k].n+'</span><span class="rd">'+(G.mk[k].c?money(G.mk[k].c):'')+'</span></div>';}).join('')+(Object.keys(G.mk||{}).length?'':'<div class="sm mu">Ошибок пока нет.</div>')+'</div>';
+ h+='<div class="h">Налоги</div><div class="card">'+(G.tax.due>0?'<div class="row"><span>К оплате до '+fmtT(G.tax.dueT)+'</span><b class="rd">'+money(G.tax.due)+'</b></div><div class="btns"><button class="btn pri sm" data-a="paytax" '+(G.cash<G.tax.due?'disabled':'')+'>Заплатить</button></div>':'<div class="sm mu">Сейчас долгов по налогам нет. Откладывай ~22% квартальной прибыли.</div>')+'<div class="row sm mu" style="margin-top:6px"><span>Прибыль в квартале</span><span>'+money(G.q.rev-G.q.exp)+'</span></div></div>';
+ h+='<div class="h">Финансирование</div><div class="card"><div class="row"><span><b>Факторинг</b> (на Net 30)</span><button class="btn sm '+(G.factor?'pri':'')+'" data-a="factor">'+(G.factor?'Вкл':'Выкл')+'</button></div><div class="sm mu">Деньги за груз сразу, но −3%. Спасает от кассового разрыва.</div><div class="row" style="margin-top:8px"><span><b>Кредитная линия</b> 0,3%/нед</span><span>'+money(G.loan)+'</span></div><div class="btns"><button class="btn sm" data-a="loan" data-v="5000">+$5 000</button><button class="btn sm" data-a="repay" data-v="5000" '+(G.loan<=0?'disabled':'')+'>Погасить $5 000</button></div></div>';
+ h+='<div class="h">Счета к получению</div><div class="card">'+(G.ar.length?G.ar.slice().sort(function(a,b){return a.due-b.due;}).slice(0,10).map(function(a){return '<div class="row sm logline"><span>'+a.br+' <span class="badge '+a.cr+'">'+a.cr+'</span></span><span>'+money(a.amt)+' · '+fmtT(a.due)+'</span></div>';}).join(''):'<div class="sm mu">Пока нет</div>')+'</div>';
+ h+='<div class="h">Последние операции</div><div class="card">'+G.ledger.filter(function(x){return !x.acc;}).slice(0,25).map(function(x){return '<div class="row sm logline"><span>'+x.d+'</span><span class="'+(x.a>0?'gr':'rd')+'">'+money(x.a)+'</span></div>';}).join('')+'</div>';
+ return h;}
+// ---------- help ----------
+var GL=[['Dispatcher','Диспетчер: ищет грузы для водителей и ведёт рейсы. Зарабатывает 5–10% от ставки (у тебя — 8% с клиентов).'],['Broker','Брокер: посредник между грузоотправителем и перевозчиком. Выкладывает грузы на бирже (DAT, Truckstop).'],['RPM','Rate per mile: ставка за милю. Главная цифра диспетчера. Хороший dry van: $2.4+ на средних плечах.'],['CPM','Cost per mile: твои расходы на милю. RPM должен быть выше CPM, иначе работа в убыток.'],['Deadhead','Порожний пробег до точки погрузки. Его не оплачивает никто, поэтому важно брать грузы рядом.'],['Dry van / Reefer / Flatbed','Сухой фургон / рефрижератор (+ставка) / платформа для негабарита.'],['Owner-operator','Водитель со своим тягачом. Работает на тебя или с тобой как с диспетчером.'],['HOS','Hours of Service: водителю можно ехать 11 часов, потом 10 часов отдыха; не больше 70 часов за 8 дней, потом рестарт 34 часа.'],['ELD','Электронный журнал часов: водитель не может его «подкрутить».'],['Quick pay','Быстрая оплата за 1–3 дня со скидкой 2–4%. Спасает cash flow.'],['Net 30','Обычная оплата через 30 дней после доставки.'],['Factoring','Фактор платит тебе сразу за 2–4%, а потом сам собирает деньги с брокера.'],['Detention','Простой на погрузке/выгрузке сверх 2 часов. Брокеры платят около $50/час.'],['TONU','Truck Order Not Used: компенсация, если груз отменили, когда ты уже приехал.'],['Amazon Relay','Платформа Amazon для перевозчиков: фиксированные ставки, строгая оценка вовремя, штрафы за опоздания.'],['IFTA','Квартальный налог на топливо по штатам, где ехал тягач.'],['HVUT / 2290','Ежегодный налог на тяжёлые тягачи (~$550).'],['MC / DOT','Номера лицензии перевозчика. Без них нельзя возить грузы по США.'],['Double brokering','Мошенничество: груз перепродают второй раз. Платят первому брокеру, а ты остаёшься без денег.']];
+function helpModal(){return '<h3>Как играть</h3><div class="tip"><b>1.</b> Ты диспетчер. Находи выгодные грузы на вкладке 📦 и назначай свободные тягачи.<br><b>2.</b> Смотри на $/миля, порожний пробег и запас по времени.<br><b>3.</b> Копи деньги → покупай свои тягачи → нанимай водителей, диспетчеров, бухгалтера.<br><b>4.</b> Следи за cash flow: брокеры платят не сразу.</div><h3 style="margin-top:12px">Словарь</h3><table>'+GL.map(function(g){return '<tr><td style="padding:6px 8px 6px 0;vertical-align:top;white-space:nowrap"><b>'+g[0]+'</b></td><td style="text-align:left;color:var(--mu)">'+g[1]+'</td></tr>';}).join('')+'</table><div class="btns"><button class="btn pri" data-a="close">Понятно</button></div>';}
+function menuModal(){return '<h3>Меню</h3><div class="btns" style="flex-direction:column"><button class="btn" data-a="help">📘 Как играть и словарь</button><button class="btn" data-a="expsave">💾 Скачать сохранение</button><button class="btn" data-a="impsave">📂 Загрузить сохранение</button><button class="btn" data-a="install">📲 Как установить на телефон</button><button class="btn red" data-a="reset">🔄 Начать заново</button><button class="btn" data-a="close">Закрыть</button></div>';}
+// ---------- actions ----------
+var ACT={
+ close:function(){closeModal();},
+ tab:function(d){UI.tab=d.t;UI.last='';render();$('#view').scrollTop=0;},
+ filt:function(d){UI.filt=d.v;UI.last='';render();},sort:function(d){UI.sort=d.v;UI.last='';render();},
+ load:function(d){openModal(function(){return loadModal(+d.id);});},
+ vet:function(d){if(G.cash<15){toast('Не хватает $15');return;}spend('other',15,'Кредитный отчёт: '+d.b);G.known[d.b]=1;render();},
+ terms:function(d){UI.terms=d.v;render();},
+ truck:function(d){openModal(function(){return truckModal(+d.id);});},truckm:function(d){openModal(function(){return truckModal(+d.id);});},
+ nego:function(d){var L=ld(+d.id);if(!L)return;L.nego=true;var ch=.5+(G.score.br-70)/200;if(Math.random()<ch){L.rate=Math.round(L.rate*1.08/5)*5;toast('Брокер согласился: +8%');}else if(Math.random()<.35){G.board.splice(G.board.indexOf(L),1);toast('Брокер отдал груз другому');}else toast('Брокер отказал');render();},
+ assign:function(d){var L=ld(+d.id),t=tr(+d.t);if(!L||!t)return;var e=est(L,t);if(!e.ok){toast(e.why);return;}var slack=Math.round((L.dl-e.P.hEnd)/60);if(t.own!=='client'&&e.profit<0)mk('neg',-e.profit,'');if(e.dh>120&&e.dh>L.mi*.25)mk('dh',e.dh*1.0,'');if(slack<3)mk('tight',0,'');if(!L.amz&&!G.known[L.br])mk('risk',0,'');if(!L.amz&&UI.terms==='std'&&G.cash<3000&&!G.factor)mk('cash',0,'');assign(L,t,UI.terms);closeModal();toast('Назначено: '+t.unit);render();},
+ evb:function(d){var e=UI.ev;if(e&&e.btns&&e.btns[+d.i])e.btns[+d.i].f();closeModal();},
+ nego2:function(d){var c=G.candOO[+d.i];if(!c)return;c.tried=true;var ch=.5+(G.score.br-70)/200-(c.d.skill-2)*.06;if(Math.random()<ch){c.ask=Math.round((c.ask+.01)*100)/100;toast('Согласился: '+Math.round(c.ask*100)+'%');}else if(Math.random()<.4){G.candOO.splice(+d.i,1);toast('Ушёл к другому диспетчеру');}else toast('Не согласился, остаётся '+Math.round(c.ask*100)+'%');render();},
+ signoo:function(d){var c=G.candOO[+d.i];if(!c)return;var t=mkTruck('client',c.eq,c.d,pick([0,5,12,16,8]));t.yr=c.yr;t.fee=c.ask;c.d.truck=t.id;G.drivers.push(c.d);G.trucks.push(t);G.candOO.splice(+d.i,1);log('Подписан owner-operator '+c.d.name+' ('+t.unit+', комиссия '+Math.round(c.ask*100)+'%)');toast('Клиент подписан!');render();},
+ buy:function(d){var m=G.market[+d.i];if(!m)return;var down=Math.round(m.price*.2);if(G.cash<down){toast('Не хватает на взнос');return;}pay(down,'Взнос за тягач','other');m.unit=100+G.truckN++;m.note=Math.round(m.price*.8*1.12/104);m.bal=Math.round(m.price*.8*1.12);m.own='owned';m.city=0;G.trucks.push(m);G.market.splice(+d.i,1);
+  var fr=G.drivers.filter(function(x){return !x.oo&&!x.truck;})[0];if(fr){m.dr=fr.id;fr.truck=m.id;}log('Куплен тягач '+m.unit+' ('+m.yr+' '+EQN[m.eq]+')');addEv({title:'🚛 Первый свой тягач',html:'<p>Тягач <b>'+m.unit+'</b> куплен.'+(fr?'':' Теперь нужен водитель: открой «Люди» и найми кандидата.')+'</p><div class="tip">Платёж по кредиту '+money(m.note)+'/нед + страховка ~$360/нед + стоянка. Тягач должен приносить минимум $1 000 прибыли в неделю.</div>'});render();},
+ service:function(d){var t=tr(+d.id);if(!t||G.cash<650)return;spend('maint',650,t.unit+' сервис');t.cond=Math.min(100,t.cond+40);t.down={until:G.t+8*60};toast('Сервис: 8 часов');closeModal();},
+ sell:function(d){var t=tr(+d.id);if(!t)return;var v=truckValue(t)-t.bal;earn(v,'Продажа '+t.unit);if(t.dr){var dr=dv(t.dr);if(dr)dr.truck=null;}G.trucks.splice(G.trucks.indexOf(t),1);closeModal();},
+ drop:function(d){var t=tr(+d.id);if(!t)return;G.drivers=G.drivers.filter(function(x){return x.id!==t.dr;});G.trucks.splice(G.trucks.indexOf(t),1);closeModal();},
+ setdrv:function(d){var t=tr(+d.id),dr=dv(+d.d);if(!t||!dr)return;t.dr=dr.id;dr.truck=t.id;closeModal();},
+ raise:function(d){var dr=dv(+d.id);if(dr){dr.wage=Math.round((dr.wage+.05)*100)/100;dr.happy=Math.min(100,dr.happy+15);}render();},
+ fire:function(d){var dr=dv(+d.id);if(!dr)return;var t=dr.truck?tr(dr.truck):null;if(t&&(t.job||t.next)){toast('Сначала дождись конца рейса');return;}if(t)t.dr=null;G.drivers.splice(G.drivers.indexOf(dr),1);render();},
+ check:function(d){var c=G.candDrv[+d.i];if(!c||G.cash<40)return;spend('other',40,'Проверка MVR/PSP');c.checked=true;render();},
+ hire:function(d){var c=G.candDrv[+d.i];if(!c||G.cash<DRV_COST){toast('Не хватает на найм');return;}spend('other',DRV_COST,'Найм водителя '+c.name);c.hired=true;G.drivers.push(c);G.candDrv.splice(+d.i,1);var t=G.trucks.filter(function(x){return x.own==='owned'&&!x.dr;})[0];if(t){t.dr=c.id;c.truck=t.id;}log('Нанят водитель '+c.name);toast('Нанят: '+c.name);render();},
+ hired:function(d){var l=+d.l,pay2=l===2?1050:650;G.staff.disp.push({name:pick(FN)+' '+pick(LN),lvl:l,cap:l===2?10:4,q:l===2?.9:.58,pay:pay2,booked:0});log('Нанят '+(l===2?'senior':'junior')+'-диспетчер');render();},
+ fired:function(d){G.staff.disp.splice(+d.i,1);render();},
+ acct:function(){G.staff.acct=true;render();},
+ ctr:function(d){var c=G.ctrOffers.filter(function(x){return x.id===+d.id;})[0];if(!c)return;G.contracts.push(c);G.ctrOffers.splice(G.ctrOffers.indexOf(c),1);toast('Контракт подписан');render();},
+ endctr:function(d){G.contracts=G.contracts.filter(function(x){return x.id!==+d.id;});render();},
+ term:function(){var cost=G.terminal===0?12000:G.terminal===1?30000:60000;if(G.cash<cost)return;pay(cost,'Терминал: ремонт и оборудование','other');G.terminal++;log('Терминал: уровень '+G.terminal);render();},
+ paytax:function(){payTaxes(false);render();},
+ factor:function(){G.factor=!G.factor;render();},
+ loan:function(d){if(G.loan+5000>25000){toast('Лимит $25 000');return;}G.loan+=5000;earn(5000,'Кредитная линия');render();},
+ repay:function(d){var a=Math.min(5000,G.loan,G.cash);if(a<=0)return;G.loan-=a;pay(a,'Погашение кредита','other');render();},
+ help:function(){openModal(helpModal,true);},
+ expsave:function(){try{var b=new Blob([JSON.stringify(G)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mc-dispatch-save.json';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);toast('Сохранение скачано');}catch(e){toast('Не удалось скачать');}},
+ impsave:function(){var i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=function(){var f=i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var g=JSON.parse(r.result);if(!g||!g.trucks||!g.board)throw 0;G=g;save();UI.last='';closeModal();render();toast('Сохранение загружено');}catch(e){toast('Неверный файл');}};r.readAsText(f);};i.click();},
+ install:function(){openModal(function(){return '<h3>Установка на телефон</h3><div class="tip"><b>iPhone (Safari):</b> кнопка «Поделиться» → «На экран „Домой“».<br><b>Android (Chrome):</b> меню ⋮ → «Установить приложение».</div><p class="sm mu">Игра сохраняется на этом устройстве. Если очистишь данные браузера, сохранение пропадёт. Скачивай копию через меню 💾.</p><div class="btns"><button class="btn pri" data-a="close">Понятно</button></div>';},true);},
+ reset:function(){newGame();UI.truck=null;save();closeModal();UI.last='';render();startTutorial();}
+};
+document.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(!el)return;var f=ACT[el.dataset.a];if(f){UI.touch=0;f(el.dataset);}});
+document.addEventListener('pointerdown',function(){UI.touch=1;});
+function unt(){setTimeout(function(){UI.touch=0;},350);}document.addEventListener('pointerup',unt);document.addEventListener('pointercancel',unt);
+$('#spd').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setSpeed(+b.dataset.s);});
+$('#nav').addEventListener('click',function(e){var b=e.target.closest('button');if(b){UI.touch=0;ACT.tab({t:b.dataset.t});}});
+$('#menu').addEventListener('click',function(){openModal(menuModal,true);});
+$('#modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!UI.lock)closeModal();});
+function beginSeason(days){G.t=days*1440;G.board=[];for(var k=0;k<24;k++)genLoad();G.lastScn=G.t;log('Старт: '+fmtT(G.t)+'. Рынок: '+(days===273?'высокий сезон':days===0?'низкий сезон':'средний'));setSpeed(1);}
+function startTutorial(){addEv({title:'🚚 Добро пожаловать в MC Company',html:'<p>Ты купил маленькую компанию. Денег немного ($3 500), своих тягачей <b>нет</b>.</p><p>Сначала ты <b>диспетчер</b> для двух owner-operators: ищешь им грузы и берёшь комиссию (у каждого свой процент). Накопишь деньги, купишь тягач и станешь <b>владельцем</b>. Наймёшь людей и станешь <b>Operations Manager</b>.</p><div class="tip">Рынок зависит от сезона: зимой ставки слабые, осенью перед праздниками они на пике. С какого момента начать?</div>',btns:[{l:'❄ Январь: низкий сезон (сложно)',f:function(){beginSeason(0);}},{l:'🌱 Апрель: сезон растёт',f:function(){beginSeason(91);}},{l:'☀ Июль: лето, рефрижераторы в цене',f:function(){beginSeason(182);}},{l:'🍂 Октябрь: пик сезона (легко)',f:function(){beginSeason(273);}}]});pumpEv();}
+// ---------- boot ----------
+var fresh=!loadG();if(fresh||G.over)newGame();
+UI.terms='quick';UI.last='';
+setSpeed(0);render();
+if(fresh)startTutorial();
+try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');}catch(e){}
+window.__dbg={pumpEv:pumpEv,SCN:SCN,scenTick:scenTick,get G(){return G;},tick:tick,render:render,ACT:ACT,UI:UI,assign:assign,est:est,aiDispatch:aiDispatch,newGame:newGame,weekly:weekly,save:save,money:money};
+})();
+</script></body></html>
